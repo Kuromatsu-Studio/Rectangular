@@ -115,18 +115,9 @@ fn fmt_type(w: &mut dyn fmt::Write, module: &HIRModule, id: TypeNodeId) -> fmt::
 
 fn fmt_attr(w: &mut dyn fmt::Write, module: &HIRModule, id: AttrId) -> fmt::Result {
     let attr = &module.attrs[id.0];
-    write!(w, "@{}", attr.path.join("."))?;
-    if !attr.args.is_empty() {
-        write!(w, "(")?;
-        for (i, arg) in attr.args.iter().enumerate() {
-            if i > 0 {
-                write!(w, ", ")?;
-            }
-            fmt_expr(w, module, *arg, 0)?;
-        }
-        write!(w, ")")?;
-    }
-    Ok(())
+    write!(w, "@(")?;
+    fmt_expr(w, module, attr.value, 0)?;
+    write!(w, ")")
 }
 
 fn fmt_param(w: &mut dyn fmt::Write, module: &HIRModule, p: &HIRParam) -> fmt::Result {

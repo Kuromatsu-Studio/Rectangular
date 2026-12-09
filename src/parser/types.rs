@@ -104,6 +104,7 @@ impl Parser {
         let end = self.last_end;
         Some(ASTType::new(ASTTypeKind::Path(path), Span::new(start, end)))
     }
+
     fn parse_lambda_pointer_type(&mut self) -> Option<ASTType> {
         let start = self.current_token()?.span.start;
         self.expect_token(TType::Fn)?;

@@ -1,5 +1,6 @@
 use crate::{
     hir::{ExprId, HIRExpr, HIRExprKind, HIRModule},
+    instrincs::is_reserved,
     resolver::{
         Resolver,
         core::{DefId, DefKind, Definition, ScopeId},
@@ -8,7 +9,7 @@ use crate::{
 };
 
 impl Resolver {
-    pub fn lookup(&self, name: &str) -> Option<DefId> {
+    pub fn lookup(&mut self, name: &str) -> Option<DefId> {
         for id in self.stack.iter().rev() {
             if let Some(def) = self.scopes[id.0].names.get(name) {
                 return Some(*def);
@@ -25,6 +26,15 @@ impl Resolver {
             _ => return,
         };
 
+        if is_reserved(&name) {
+            self.report(
+                format!("'{}' is reserved for an instrinsic attribute", name),
+                Some(expr.span.clone()),
+            );
+            return;
+        }
+
+        //Check if the name already exists in scope
         if self.scopes[scope.0].names.contains_key(&name) {
             self.report(
                 format!("Redefinition of '{}' in the same scope", name),

@@ -67,7 +67,8 @@ fn main() -> Result<(), std::io::Error> {
         diagnostics.borrow().dump();
         std::process::exit(1);
     }
-    println!("{:?}", resolver.refs);
+    println!("Refs {:?}", resolver.refs);
+    println!("Type refs {:?}", resolver.type_refs);
 
     Ok(())
 }
