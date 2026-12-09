@@ -1,3 +1,4 @@
 /target
 ./tests/tmp/
 *.rect
+!tests/programs/**
