@@ -6,19 +6,13 @@ use crate::{
 #[derive(Debug)]
 pub struct HIRAttr {
     pub id: AttrId,
-    pub path: Vec<String>,
-    pub args: Vec<ExprId>,
+    pub value: ExprId,
     pub span: Span,
 }
 
 impl HIRAttr {
-    pub fn new(id: AttrId, path: Vec<String>, args: Vec<ExprId>, span: Span) -> HIRAttr {
-        HIRAttr {
-            id,
-            path,
-            args,
-            span,
-        }
+    pub fn new(id: AttrId, value: ExprId, span: Span) -> HIRAttr {
+        HIRAttr { id, value, span }
     }
 
     pub fn get_id(&self) -> AttrId {

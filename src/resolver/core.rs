@@ -2,9 +2,21 @@ use std::collections::HashMap;
 
 use crate::{
     diagnostics::{CompilerError, Diag, Span},
-    hir::{ExprId, HIRExprKind, HIRModule, HIRParam, HIRTypeKind, TypeNodeId},
+    hir::{AttrId, ExprId, HIRExprKind, HIRModule, HIRParam, HIRTypeKind, TypeNodeId},
+    instrincs::{IntrinsicArgs, intrinsic, is_reserved},
     resolver::expr_children,
 };
+
+fn attr_head<'a>(module: &'a HIRModule, mut id: ExprId) -> Option<&'a str> {
+    loop {
+        match &module.exprs.get(id.0)?.kind {
+            HIRExprKind::Identifier(name) => return Some(name),
+            HIRExprKind::Call { callee, .. } => id = *callee,
+            HIRExprKind::Access { left, .. } => id = *left,
+            _ => return None,
+        }
+    }
+}
 
 #[derive(Debug, Clone, Copy)]
 pub struct DefId(pub usize);
@@ -75,7 +87,13 @@ impl Resolver {
 
         match expr {
             Some(e) => match &e.kind {
-                HIRExprKind::Bind { ty, init, .. } => {
+                HIRExprKind::Bind {
+                    attrs, ty, init, ..
+                } => {
+                    for attr in attrs {
+                        self.resolve_attr(module, *attr);
+                    }
+
                     if let Some(ty) = ty {
                         self.resolve_type(module, *ty);
                     }
@@ -116,6 +134,9 @@ impl Resolver {
                 }
                 HIRExprKind::Struct { members } => {
                     for member in members {
+                        for attr in &member.attributes {
+                            self.resolve_attr(module, *attr);
+                        }
                         self.resolve_type(module, member.ty);
                     }
                 }
@@ -179,6 +200,43 @@ impl Resolver {
         }
     }
 
+    fn resolve_attr(&mut self, module: &HIRModule, id: AttrId) {
+        let value = match module.attrs.get(id.0) {
+            Some(attr) => attr.value,
+            None => return,
+        };
+
+        let head = match attr_head(module, value) {
+            Some(head) => head,
+            None => {
+                self.resolve_expr(module, value);
+                return;
+            }
+        };
+
+        match intrinsic(head) {
+            Some(instrinsic) => {
+                if matches!(instrinsic.args, IntrinsicArgs::Exprs) {
+                    self.resolve_attr_args(module, value);
+                }
+            }
+            None => self.resolve_expr(module, value),
+        }
+    }
+
+    fn resolve_attr_args(&mut self, module: &HIRModule, value: ExprId) {
+        let expr = match module.exprs.get(value.0) {
+            Some(expr) => expr,
+            None => return,
+        };
+
+        if let HIRExprKind::Call { args, .. } = &expr.kind {
+            for arg in args {
+                self.resolve_expr(module, *arg);
+            }
+        }
+    }
+
     fn resolve_params(&mut self, module: &HIRModule, params: &Vec<HIRParam>, root: ExprId) {
         let scope_id = match self.stack.last() {
             Some(id) => *id,
@@ -186,6 +244,14 @@ impl Resolver {
         };
 
         for (index, param) in params.iter().enumerate() {
+            if is_reserved(&param.name) {
+                self.report(
+                    format!("{} is reserved for an instrinsic attribute", param.name),
+                    Some(param.span.clone()),
+                );
+                continue;
+            }
+
             if self.scopes[scope_id.0].names.contains_key(&param.name) {
                 self.report(
                     format!("Redefinition of '{}' in the same scope", param.name),
@@ -193,6 +259,11 @@ impl Resolver {
                 );
                 continue;
             }
+
+            for attr in &param.attributes {
+                self.resolve_attr(module, *attr);
+            }
+
             self.resolve_type(module, param.ty);
 
             let def_id = DefId(self.definitions.len());
