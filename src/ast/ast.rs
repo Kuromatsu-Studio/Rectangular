@@ -1,3 +1,5 @@
+use core::fmt;
+
 use crate::lexer::TType;
 
 ///This is represents binary operators
@@ -60,9 +62,7 @@ impl BinaryOp {
             _ => BinaryOp::Invalid,
         }
     }
-}
 
-impl BinaryOp {
     pub fn is_valid(ttype: &TType) -> bool {
         match ttype {
             TType::Plus
@@ -102,6 +102,40 @@ impl BinaryOp {
                 | BinaryOp::Assign
                 | BinaryOp::SubAssign
         )
+    }
+}
+
+impl fmt::Display for BinaryOp {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let symbol = match self {
+            BinaryOp::Add => "+",
+            BinaryOp::Minus => "-",
+            BinaryOp::Mul => "*",
+            BinaryOp::Div => "/",
+            BinaryOp::Gt => ">",
+            BinaryOp::Shr => ">>",
+            BinaryOp::Gte => ">=",
+            BinaryOp::Lt => "<",
+            BinaryOp::Shl => "<<",
+            BinaryOp::Lte => "<=",
+            BinaryOp::Neq => "!=",
+            BinaryOp::Eq => "==",
+            BinaryOp::LogicalOr => "||",
+            BinaryOp::LogicalAnd => "&&",
+            BinaryOp::BitOr => "|",
+            BinaryOp::BitAnd => "&",
+            BinaryOp::BitXor => "^",
+            BinaryOp::Modulus => "%",
+            BinaryOp::Assign => "=",
+            BinaryOp::AddAssign => "+=",
+            BinaryOp::SubAssign => "-=",
+            BinaryOp::MulAssign => "*=",
+            BinaryOp::DivAssign => "/=",
+            BinaryOp::Range => "..",
+            BinaryOp::Invalid => "<invalid>",
+        };
+
+        write!(f, "{symbol}")
     }
 }
 

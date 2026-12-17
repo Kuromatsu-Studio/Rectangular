@@ -1,13 +1,12 @@
 use rectangular::{
-    diagnostics::Diagnostics, hir::HIRLowering, lexer::Lexer, parser::Parser, resolver::Resolver,
-    type_checker::checker::TypeChecker,
+    diagnostics::Diagnostics,
+    hir::HIRLowering,
+    lexer::Lexer,
+    parser::Parser,
+    resolver::Resolver,
+    type_checker::{self, core::TypeChecker},
 };
-use std::{
-    cell::RefCell,
-    env::{self, temp_dir},
-    fs,
-    rc::Rc,
-};
+use std::{cell::RefCell, env, fs, rc::Rc};
 
 fn main() -> Result<(), std::io::Error> {
     let args: Vec<String> = env::args().collect();
@@ -73,16 +72,8 @@ fn main() -> Result<(), std::io::Error> {
         diagnostics.borrow().dump();
         std::process::exit(1);
     }
-
-    println!("Defs:");
-    for d in &resolver.definitions {
-        println!(
-            "  {:?} {} scope={:?} kind={:?}",
-            d.id, d.name, d.scope, d.kind
-        );
-    }
-    //println!("Refs {:?}", resolver.refs);
-    //println!("Type refs {:?}", resolver.type_refs);
+    println!("Refs {:?}", resolver.refs);
+    println!("Type refs {:?}", resolver.type_refs);
 
     //Type checker
     let mut type_checker = TypeChecker::new(Rc::clone(&diagnostics));

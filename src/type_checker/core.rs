@@ -1,0 +1,129 @@
+use std::collections::HashMap;
+
+use crate::{
+    diagnostics::{CompilerError, Diag, Span},
+    hir::HIRModule,
+    resolver::Resolver,
+    type_checker::types::{Type, TypeId},
+};
+
+pub struct TypeChecker {
+    pub in_progress: Vec<bool>,
+    diagnostics: Diag,
+    pub types: Vec<Type>,
+    pub mapped_types: HashMap<Type, TypeId>,
+    pub expr_types: Vec<Option<TypeId>>,
+    corrupted: bool,
+}
+
+impl TypeChecker {
+    pub fn new(diagnostics: Diag) -> Self {
+        TypeChecker {
+            diagnostics,
+            in_progress: Vec::new(),
+            expr_types: Vec::new(),
+            types: Vec::new(),
+            mapped_types: HashMap::new(),
+            corrupted: false,
+        }
+    }
+
+    pub fn check(&mut self, hir_module: &HIRModule, resolver: &Resolver) {
+        self.expr_types = vec![None; hir_module.exprs.len()];
+        self.in_progress = vec![false; hir_module.exprs.len()];
+
+        for root in &hir_module.roots {
+            self.check_expr(hir_module, resolver, *root);
+        }
+    }
+
+    pub fn intern(&mut self, ty: Type) -> TypeId {
+        if let Some(&id) = self.mapped_types.get(&ty) {
+            return id;
+        }
+
+        let id = TypeId(self.types.len());
+        self.types.push(ty.clone());
+        self.mapped_types.insert(ty, id);
+        id
+    }
+
+    pub fn is_compatible(&self, a: TypeId, b: TypeId) -> bool {
+        a == b || self.is_error(a) || self.is_error(b)
+    }
+
+    pub fn is_error(&self, id: TypeId) -> bool {
+        matches!(self.types[id.0], Type::Error)
+    }
+
+    pub fn is_numeric(&self, id: TypeId) -> bool {
+        matches!(
+            self.types[id.0],
+            Type::I8
+                | Type::U8
+                | Type::I16
+                | Type::U16
+                | Type::I32
+                | Type::U32
+                | Type::I64
+                | Type::U64
+                | Type::USIZE
+                | Type::ISIZE
+                | Type::F32
+                | Type::F64
+        )
+    }
+
+    pub fn type_mismatch_error(
+        &mut self,
+        expected_type: String,
+        actual_type: String,
+        span: Option<Span>,
+    ) {
+        let msg = format!("'{}' does not match '{}'", expected_type, actual_type);
+        self.report_error(msg, span);
+    }
+
+    pub fn type_name(&self, id: TypeId) -> String {
+        match &self.types[id.0] {
+            Type::I8 => "i8".to_string(),
+            Type::U8 => "u8".to_string(),
+            Type::I16 => "i16".to_string(),
+            Type::U16 => "u16".to_string(),
+            Type::I32 => "i32".to_string(),
+            Type::U32 => "u32".to_string(),
+            Type::I64 => "i64".to_string(),
+            Type::U64 => "u64".to_string(),
+            Type::USIZE => "usize".to_string(),
+            Type::ISIZE => "isize".to_string(),
+            Type::Bool => "bool".to_string(),
+            Type::F32 => "f32".to_string(),
+            Type::F64 => "f64".to_string(),
+            Type::C8 => "c8".to_string(),
+            Type::C16 => "c16".to_string(),
+            Type::C32 => "c32".to_string(),
+            Type::Pointer(inner) => {
+                format!("*{}", self.type_name(*inner))
+            }
+            Type::Error => "<error>".to_string(),
+        }
+    }
+
+    pub fn report_error(&mut self, msg: String, span: Option<Span>) {
+        self.corrupted = true;
+        self.diagnostics
+            .borrow_mut()
+            .report(CompilerError::error(msg, span, None));
+    }
+
+    pub fn report_ice(&mut self, msg: String, span: Option<Span>) {
+        self.corrupted = true;
+        self.diagnostics
+            .borrow_mut()
+            .report(CompilerError::ice(msg, span, None));
+    }
+
+    pub fn is_corrupted(&self) -> bool {
+        self.corrupted
+    }
+}
