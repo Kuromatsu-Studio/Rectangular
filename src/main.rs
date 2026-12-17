@@ -1,10 +1,6 @@
 use rectangular::{
-    diagnostics::Diagnostics,
-    hir::HIRLowering,
-    lexer::Lexer,
-    parser::Parser,
-    resolver::Resolver,
-    type_checker::{self, core::TypeChecker},
+    diagnostics::Diagnostics, hir::HIRLowering, lexer::Lexer, parser::Parser, resolver::Resolver,
+    type_checker::core::TypeChecker,
 };
 use std::{cell::RefCell, env, fs, rc::Rc};
 
