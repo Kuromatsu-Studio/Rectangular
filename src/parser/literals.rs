@@ -107,7 +107,17 @@ impl Parser {
             TType::I64Literal => Some(ASTExprLiteral::I64(self.int_literal::<i64>(token, "i64")?)),
             TType::U64Literal => Some(ASTExprLiteral::U64(self.int_literal::<u64>(token, "u64")?)),
 
-            TType::IntLiteral => Some(ASTExprLiteral::I32(self.int_literal::<i32>(token, "i32")?)),
+            TType::USizeLiteral => Some(ASTExprLiteral::USIZE(
+                self.int_literal::<usize>(token, "usize")?,
+            )),
+
+            TType::ISizeLiteral => Some(ASTExprLiteral::ISIZE(
+                self.int_literal::<isize>(token, "isize")?,
+            )),
+
+            TType::IntLiteral => Some(ASTExprLiteral::USIZE(
+                self.int_literal::<usize>(token, "usize")?,
+            )),
 
             TType::F32Literal => {
                 let value = self.parse_float(lexeme)? as f32;

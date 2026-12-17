@@ -289,6 +289,8 @@ impl<'a> Lexer<'a> {
         let suffix = self.src[start..end].to_string();
 
         let token_type = match suffix.as_str() {
+            "uz" => TType::USizeLiteral,
+            "iz" => TType::ISizeLiteral,
             "i64" => TType::I64Literal,
             "u64" => TType::U64Literal,
             "i16" => TType::I16Literal,

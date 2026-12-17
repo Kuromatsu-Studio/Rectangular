@@ -46,6 +46,8 @@ impl fmt::Display for HIRExprLiteral {
             HIRExprLiteral::U32(v) => write!(f, "{}u32", v),
             HIRExprLiteral::I64(v) => write!(f, "{}i64", v),
             HIRExprLiteral::U64(v) => write!(f, "{}u64", v),
+            HIRExprLiteral::USIZE(v) => write!(f, "{}uz", v),
+            HIRExprLiteral::ISIZE(v) => write!(f, "{}iz", v),
             HIRExprLiteral::F32(v) => write!(f, "{}f32", v),
             HIRExprLiteral::F64(v) => write!(f, "{}f64", v),
             HIRExprLiteral::Bool(v) => write!(f, "{}", v),

@@ -11,6 +11,8 @@ pub enum Type {
     I32,
     U64,
     I64,
+    USIZE,
+    ISIZE,
     Bool,
     F32,
     F64,

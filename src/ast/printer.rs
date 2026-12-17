@@ -31,6 +31,8 @@ impl fmt::Display for ASTExprLiteral {
             ASTExprLiteral::U32(v) => write!(f, "{}u32", v),
             ASTExprLiteral::I64(v) => write!(f, "{}i64", v),
             ASTExprLiteral::U64(v) => write!(f, "{}u64", v),
+            ASTExprLiteral::USIZE(v) => write!(f,"{}uz",v),
+            ASTExprLiteral::ISIZE(v) => write!(f,"{}iz",v),
             ASTExprLiteral::F32(v) => write!(f, "{}f32", v),
             ASTExprLiteral::F64(v) => write!(f, "{}f64", v),
             ASTExprLiteral::Bool(v) => write!(f, "{}", v),

@@ -59,6 +59,8 @@ pub enum TType {
     U32Literal,    //7u32
     I64Literal,    //7i64
     U64Literal,    //8u64
+    USizeLiteral,  //8uz
+    ISizeLiteral,  //8iz
     F32Literal,    //8.7f32
     F64Literal,    //8.7f64
     IntLiteral,    //8

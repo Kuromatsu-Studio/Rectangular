@@ -1,7 +1,6 @@
 use std::collections::HashMap;
 
 use crate::{
-    ast::BinaryOp,
     diagnostics::{CompilerError, Diag, Span},
     hir::{ExprId, HIRExprKind, HIRExprLiteral, HIRModule},
     resolver::{DefKind, Resolver},
@@ -84,9 +83,9 @@ impl TypeChecker {
                 let def_ty_id = self.check_expr(module, resolver, *def_id);
                 def_ty_id
             }
-            HIRExprKind::Binary { op, lhs, rhs, .. } =>{
-                let left_ty_id= self.check_expr(module, resolver, *lhs);
-                let right_ty_id=self.check_expr(module, resolver, *rhs);
+            HIRExprKind::Binary { op, lhs, rhs, .. } => {
+                let left_ty_id = self.check_expr(module, resolver, *lhs);
+                let right_ty_id = self.check_expr(module, resolver, *rhs);
                 left_ty_id
             }
             _ => todo!("Support more expressions"),
@@ -96,8 +95,6 @@ impl TypeChecker {
         self.expr_types[expr_id.0] = Some(ty_id);
         ty_id
     }
-
-
 
     fn expr_lit_type_id(&mut self, lit: &HIRExprLiteral) -> TypeId {
         let ty = match lit {
@@ -109,6 +106,8 @@ impl TypeChecker {
             HIRExprLiteral::U32(_) => Type::U32,
             HIRExprLiteral::U64(_) => Type::U64,
             HIRExprLiteral::I64(_) => Type::I64,
+            HIRExprLiteral::USIZE(_) => Type::USIZE,
+            HIRExprLiteral::ISIZE(_) => Type::ISIZE,
             HIRExprLiteral::Bool(_) => Type::Bool,
             HIRExprLiteral::F32(_) => Type::F32,
             HIRExprLiteral::F64(_) => Type::F64,
@@ -119,6 +118,39 @@ impl TypeChecker {
         };
         let ty_id = self.intern(ty);
         ty_id
+    }
+
+    fn compatible(&self, a: TypeId, b: TypeId) -> bool {
+        a == b || self.is_error(a) || self.is_error(b)
+    }
+
+    fn is_error(&self, id: TypeId) -> bool {
+        matches!(self.types[id.0], Type::Error)
+    }
+
+    fn type_name(&self, id: TypeId) -> String {
+        match &self.types[id.0] {
+            Type::I8 => "i8".to_string(),
+            Type::U8 => "u8".to_string(),
+            Type::I16 => "i16".to_string(),
+            Type::U16 => "u16".to_string(),
+            Type::I32 => "i32".to_string(),
+            Type::U32 => "u32".to_string(),
+            Type::I64 => "i64".to_string(),
+            Type::U64 => "u64".to_string(),
+            Type::USIZE => "usize".to_string(),
+            Type::ISIZE => "isize".to_string(),
+            Type::Bool => "bool".to_string(),
+            Type::F32 => "f32".to_string(),
+            Type::F64 => "f64".to_string(),
+            Type::C8 => "c8".to_string(),
+            Type::C16 => "c16".to_string(),
+            Type::C32 => "c32".to_string(),
+            Type::Pointer(inner) => {
+                format!("*{}", self.type_name(*inner))
+            }
+            Type::Error => "<error>".to_string(),
+        }
     }
 
     fn report_error(&mut self, msg: String, span: Option<Span>) {
