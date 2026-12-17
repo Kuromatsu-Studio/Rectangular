@@ -1,7 +1,7 @@
 mod core;
 mod definition;
 
-pub use core::Resolver;
+pub use core::{DefKind, Resolver};
 
 use crate::hir::{ExprId, HIRExpr, HIRExprKind};
 

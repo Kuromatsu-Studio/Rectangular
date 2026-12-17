@@ -5,3 +5,4 @@ pub mod instrincs;
 pub mod lexer;
 pub mod parser;
 pub mod resolver;
+pub  mod type_checker;

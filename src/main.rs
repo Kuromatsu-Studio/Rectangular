@@ -1,7 +1,13 @@
 use rectangular::{
     diagnostics::Diagnostics, hir::HIRLowering, lexer::Lexer, parser::Parser, resolver::Resolver,
+    type_checker::checker::TypeChecker,
 };
-use std::{cell::RefCell, env, fs, rc::Rc};
+use std::{
+    cell::RefCell,
+    env::{self, temp_dir},
+    fs,
+    rc::Rc,
+};
 
 fn main() -> Result<(), std::io::Error> {
     let args: Vec<String> = env::args().collect();
@@ -61,14 +67,37 @@ fn main() -> Result<(), std::io::Error> {
     println!("{}", rectangular::hir::pretty_module(&hir));
 
     //Name resolution
-    let mut resolver = Resolver::new(hir, Rc::clone(&diagnostics));
-    resolver.resolve();
+    let mut resolver = Resolver::new(Rc::clone(&diagnostics));
+    resolver.resolve(&hir);
     if resolver.is_corrupted() {
         diagnostics.borrow().dump();
         std::process::exit(1);
     }
-    println!("Refs {:?}", resolver.refs);
-    println!("Type refs {:?}", resolver.type_refs);
+
+    println!("Defs:");
+    for d in &resolver.definitions {
+        println!(
+            "  {:?} {} scope={:?} kind={:?}",
+            d.id, d.name, d.scope, d.kind
+        );
+    }
+    //println!("Refs {:?}", resolver.refs);
+    //println!("Type refs {:?}", resolver.type_refs);
+
+    //Type checker
+    let mut type_checker = TypeChecker::new(Rc::clone(&diagnostics));
+    type_checker.check(&hir, &resolver);
+    if type_checker.is_corrupted() {
+        diagnostics.borrow().dump();
+        std::process::exit(1);
+    }
+    println!("Types:  {:?}", type_checker.types);
+    println!("Expr types: {:?}", type_checker.expr_types);
+    for ty in type_checker.types {
+        println!("Type:  {:?}", ty);
+    }
+
+    println!("{:?}", type_checker.mapped_types);
 
     Ok(())
 }
