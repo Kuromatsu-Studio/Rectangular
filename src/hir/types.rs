@@ -6,6 +6,7 @@ use crate::{
 
 #[derive(Debug)]
 pub enum Prim {
+    U0,
     I8,
     U8,
     I16,
@@ -14,13 +15,14 @@ pub enum Prim {
     U32,
     I64,
     U64,
+    ISIZE,
+    USIZE,
     F32,
     F64,
     C8,
     C16,
     C32,
     Bool,
-    Unit,
     Type,
     Error,
 }
@@ -62,13 +64,15 @@ impl Prim {
             ASTTypeKind::I32 => Prim::I32,
             ASTTypeKind::I64 => Prim::I64,
             ASTTypeKind::U64 => Prim::U64,
+            ASTTypeKind::ISIZE => Prim::ISIZE,
+            ASTTypeKind::USIZE => Prim::USIZE,
             ASTTypeKind::F32 => Prim::F32,
             ASTTypeKind::F64 => Prim::F64,
             ASTTypeKind::C8 => Prim::C8,
             ASTTypeKind::C16 => Prim::C16,
             ASTTypeKind::C32 => Prim::C32,
             ASTTypeKind::Bool => Prim::Bool,
-            ASTTypeKind::Unit => Prim::Unit,
+            ASTTypeKind::U0 => Prim::U0,
             ASTTypeKind::Type => Prim::Type,
             _ => Prim::Error,
         }

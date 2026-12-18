@@ -35,6 +35,8 @@ pub enum HIRExprLiteral {
     U32(u32),
     I64(i64),
     U64(u64),
+    USIZE(usize),
+    ISIZE(isize),
     F32(f32),
     F64(f64),
     Bool(bool),

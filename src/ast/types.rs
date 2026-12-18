@@ -6,6 +6,7 @@ use crate::{
 
 #[derive(Debug)]
 pub enum ASTTypeKind {
+    U0,
     I8,
     U8,
     I16,
@@ -14,6 +15,8 @@ pub enum ASTTypeKind {
     U32,
     I64,
     U64,
+    ISIZE,
+    USIZE,
     F32,
     F64,
     C8,
@@ -34,7 +37,6 @@ pub enum ASTTypeKind {
     },
     //[i32; 8]
     Array(Box<ASTType>, Box<ASTExpr>),
-    Unit,
     Type,
     None,
 }
@@ -61,6 +63,8 @@ impl ASTType {
             | TType::U32Key
             | TType::I64Key
             | TType::U64Key
+            | TType::USIZEKey
+            | TType::ISIZEKey
             | TType::F32Key
             | TType::F64Key
             | TType::BoolKey
@@ -84,6 +88,8 @@ impl ASTType {
             TType::U32Key => ASTTypeKind::U32,
             TType::I64Key => ASTTypeKind::I64,
             TType::U64Key => ASTTypeKind::U64,
+            TType::ISIZEKey => ASTTypeKind::ISIZE,
+            TType::USIZEKey => ASTTypeKind::USIZE,
             TType::BoolKey => ASTTypeKind::Bool,
             TType::F32Key => ASTTypeKind::F32,
             TType::F64Key => ASTTypeKind::F64,
@@ -91,7 +97,7 @@ impl ASTType {
             TType::C16Key => ASTTypeKind::C16,
             TType::C32Key => ASTTypeKind::C32,
             TType::TypeKey => ASTTypeKind::Type,
-            TType::U0Key => ASTTypeKind::Unit,
+            TType::U0Key => ASTTypeKind::U0,
             _ => ASTTypeKind::None,
         };
 

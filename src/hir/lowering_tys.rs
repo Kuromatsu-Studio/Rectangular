@@ -31,13 +31,15 @@ impl HIRLowering {
             | ASTTypeKind::U32
             | ASTTypeKind::I64
             | ASTTypeKind::U64
+            | ASTTypeKind::ISIZE
+            | ASTTypeKind::USIZE
             | ASTTypeKind::F32
             | ASTTypeKind::F64
             | ASTTypeKind::C8
             | ASTTypeKind::C16
             | ASTTypeKind::C32
             | ASTTypeKind::Bool
-            | ASTTypeKind::Unit
+            | ASTTypeKind::U0
             | ASTTypeKind::Type => {
                 let primitive = Prim::new(ty.kind);
                 HIRTypeKind::Primitive(primitive)
@@ -75,11 +77,10 @@ impl HIRLowering {
                     length: len_id,
                 }
             }
-            ASTTypeKind::None => HIRTypeKind::Primitive(Prim::Error),
-            /*_ => {
-                self.report("Unknown type node".to_string(), Some(span.clone()));
+            ASTTypeKind::None => {
+                self.report_ice("Unknown type node".to_string(), Some(span.clone()));
                 HIRTypeKind::Primitive(Prim::Error)
-            }*/
+            }
         };
 
         Some(self.push_type(kind, span))

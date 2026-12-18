@@ -50,6 +50,8 @@ impl<'a> Lexer<'a> {
             ("u32".to_string(), TType::U32Key),
             ("i64".to_string(), TType::I64Key),
             ("u64".to_string(), TType::U64Key),
+            ("isize".to_string(),TType::ISIZEKey),
+            ("usize".to_string(),TType::USIZEKey),
             ("f32".to_string(), TType::F32Key),
             ("f64".to_string(), TType::F64Key),
             ("c8".to_string(), TType::C8Key),
@@ -289,6 +291,8 @@ impl<'a> Lexer<'a> {
         let suffix = self.src[start..end].to_string();
 
         let token_type = match suffix.as_str() {
+            "uz" => TType::USizeLiteral,
+            "iz" => TType::ISizeLiteral,
             "i64" => TType::I64Literal,
             "u64" => TType::U64Literal,
             "i16" => TType::I16Literal,

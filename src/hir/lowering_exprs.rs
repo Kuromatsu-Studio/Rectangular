@@ -293,6 +293,8 @@ impl HIRLowering {
             ASTExprLiteral::U32(v) => HIRExprLiteral::U32(v),
             ASTExprLiteral::I64(v) => HIRExprLiteral::I64(v),
             ASTExprLiteral::U64(v) => HIRExprLiteral::U64(v),
+            ASTExprLiteral::USIZE(v) => HIRExprLiteral::USIZE(v),
+            ASTExprLiteral::ISIZE(v) => HIRExprLiteral::ISIZE(v),
             ASTExprLiteral::F32(f) => HIRExprLiteral::F32(f),
             ASTExprLiteral::F64(f) => HIRExprLiteral::F64(f),
             ASTExprLiteral::Bool(b) => HIRExprLiteral::Bool(b),

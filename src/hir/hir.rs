@@ -7,10 +7,6 @@ pub struct ExprId(pub usize);
 #[derive(Debug, Clone, Copy)]
 pub struct TypeNodeId(pub usize);
 
-///This is an id to the type like all i32's getting a type_id of 0
-#[derive(Debug, Clone, Copy)]
-pub struct TypeId(usize);
-
 #[derive(Debug, Clone, Copy)]
 pub struct AttrId(pub usize);
 

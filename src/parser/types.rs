@@ -57,6 +57,8 @@ impl Parser {
             | TType::U32Key
             | TType::I64Key
             | TType::U64Key
+            | TType::ISIZEKey
+            | TType::USIZEKey
             | TType::F32Key
             | TType::F64Key
             | TType::C8Key

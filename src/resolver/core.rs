@@ -21,7 +21,7 @@ fn attr_head<'a>(module: &'a HIRModule, mut id: ExprId) -> Option<&'a str> {
 #[derive(Debug, Clone, Copy)]
 pub struct DefId(pub usize);
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 pub struct ScopeId(pub usize);
 
 pub struct Scope {
@@ -30,6 +30,7 @@ pub struct Scope {
     pub names: HashMap<String, DefId>,
 }
 
+#[derive(Debug)]
 pub enum DefKind {
     Bind { id: ExprId },
     Param { lambda: ExprId, index: usize },
@@ -43,7 +44,6 @@ pub struct Definition {
 }
 
 pub struct Resolver {
-    hir_module: HIRModule,
     diagnostics: Diag,
     pub definitions: Vec<Definition>,
     pub scopes: Vec<Scope>,
@@ -54,9 +54,8 @@ pub struct Resolver {
 }
 
 impl Resolver {
-    pub fn new(hir_module: HIRModule, diagnostics: Diag) -> Self {
+    pub fn new(diagnostics: Diag) -> Self {
         Resolver {
-            hir_module,
             diagnostics,
             definitions: Vec::new(),
             scopes: Vec::new(),
@@ -67,19 +66,16 @@ impl Resolver {
         }
     }
 
-    pub fn resolve(&mut self) {
-        let module = std::mem::take(&mut self.hir_module);
-        self.refs = vec![None; module.exprs.len()];
-        self.type_refs = vec![None; module.types.len()];
+    pub fn resolve(&mut self, hir_module: &HIRModule) {
+        self.refs = vec![None; hir_module.exprs.len()];
+        self.type_refs = vec![None; hir_module.types.len()];
 
         self.push_scope();
-        self.define_scope(&module, &module.roots);
-        for root in &module.roots {
-            self.resolve_expr(&module, *root);
+        self.define_scope(&hir_module, &hir_module.roots);
+        for root in &hir_module.roots {
+            self.resolve_expr(&hir_module, *root);
         }
         self.pop_scope();
-
-        self.hir_module = module;
     }
 
     fn resolve_expr(&mut self, module: &HIRModule, root: ExprId) {

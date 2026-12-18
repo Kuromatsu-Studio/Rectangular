@@ -45,6 +45,13 @@ impl HIRLowering {
         }
     }
 
+    pub fn report_ice(&mut self, message: String, span: Option<Span>) {
+        self.corrupted = true;
+        self.diagnostics
+            .borrow_mut()
+            .report(CompilerError::ice(message, span, None));
+    }
+
     pub fn report(&mut self, message: String, span: Option<Span>) {
         self.corrupted = true;
         self.diagnostics
