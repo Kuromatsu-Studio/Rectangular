@@ -24,6 +24,10 @@ impl TypeChecker {
         if self.in_progress[expr_id.0] {
             self.report_error(
                 "Cycle while computing the type of this expression".to_string(),
+                Some(
+                    "this declaration depends on itself, directly or through other declarations"
+                        .to_string(),
+                ),
                 Some(expr.span.clone()),
             );
             return self.intern(Type::Error);
@@ -32,11 +36,32 @@ impl TypeChecker {
 
         let ty_id = match &expr.kind {
             HIRExprKind::Literal(lit) => self.expr_lit_type_id(lit),
-            HIRExprKind::Bind { init, .. } => {
-                if let Some(init_id) = init {
-                    self.check_expr(module, resolver, *init_id)
-                } else {
-                    todo!("bind without an initializer")
+            HIRExprKind::Bind {
+                ty: annotation,
+                init,
+                ..
+            } => {
+                let annotated = annotation.map(|ty_id| self.check_type_node(module, ty_id));
+                let init_ty =
+                    init.map(|init_id| (init_id, self.check_expr(module, resolver, init_id)));
+
+                match (annotated, init_ty) {
+                    (Some(a), Some((i, t))) => {
+                        if !self.is_compatible(a, t) {
+                            let span = Some(module.exprs[i.0].span.clone());
+                            let expected_name = self.type_name(a);
+                            let actual_name = self.type_name(t);
+                            self.type_mismatch_error(expected_name, actual_name, span);
+                        }
+                        a
+                    }
+                    (Some(a), None) => a,
+                    (None, Some((_, t))) => t,
+                    (None, None) => {
+                        self.report_ice("The parser should have blocked bindings that lack both an annotation and an instantiation".to_string(),
+                            Some(expr.span.clone()));
+                        self.intern(Type::Error)
+                    }
                 }
             }
             HIRExprKind::Identifier(_) => {
@@ -84,6 +109,14 @@ impl TypeChecker {
                     BinaryOp::LogicalOr | BinaryOp::LogicalAnd => {
                         self.logical_type_id(op, left_ty_id, right_ty_id, Some(expr.span.clone()))
                     }
+
+                    BinaryOp::BitAnd | BinaryOp::BitOr => {
+                        self.bitwise_type_id(op, left_ty_id, right_ty_id, Some(expr.span.clone()))
+                    }
+
+                    BinaryOp::Shr | BinaryOp::Shl => {
+                        self.shift_type_id(op, left_ty_id, right_ty_id, Some(expr.span.clone()))
+                    }
                     _ => todo!("Support more binary operators"),
                 }
             }
@@ -93,6 +126,59 @@ impl TypeChecker {
         self.in_progress[expr_id.0] = false; //Completed
         self.expr_types[expr_id.0] = Some(ty_id);
         ty_id
+    }
+
+    fn shift_type_id(
+        &mut self,
+        op: &BinaryOp,
+        lhs: TypeId,
+        rhs: TypeId,
+        span: Option<Span>,
+    ) -> TypeId {
+        if self.is_error(lhs) || self.is_error(rhs) {
+            return self.intern(Type::Error);
+        }
+        if !self.is_integer(lhs) || !self.is_integer(rhs) {
+            let lhs_name = self.type_name(lhs);
+            let rhs_name = self.type_name(rhs);
+            let msg = format!(
+                "operator '{}' cannot be applied to types '{}' and '{}' ",
+                op, lhs_name, rhs_name
+            );
+            self.report_error(
+                msg,
+                Some("shifts need integer operands on both sides".to_string()),
+                span,
+            );
+            return self.intern(Type::Error);
+        }
+        lhs
+    }
+
+    fn bitwise_type_id(
+        &mut self,
+        op: &BinaryOp,
+        lhs: TypeId,
+        rhs: TypeId,
+        span: Option<Span>,
+    ) -> TypeId {
+        let Some(ty) = self.same_type(lhs, rhs, span.clone()) else {
+            return self.intern(Type::Error);
+        };
+
+        if !self.is_integer(ty) {
+            let lhs_name = self.type_name(lhs);
+            self.report_error(
+                format!(
+                    "operator '{}' cannot be applied to operands of type '{}'",
+                    op, lhs_name
+                ),Some("bitwise operators work on integers; use logical operators like '&&' for booleans".to_string()),
+                span,
+            );
+            return self.intern(Type::Error);
+        }
+
+        ty
     }
 
     fn logical_type_id(
@@ -112,7 +198,7 @@ impl TypeChecker {
                 "operator '{}' cannot be applied to operands of type '{}'",
                 op, ty_name
             );
-            self.report_error(msg, span);
+            self.report_error(msg, None, span);
         }
 
         self.intern(Type::Bool)
@@ -140,7 +226,7 @@ impl TypeChecker {
                 "operator '{}' cannot be applied to operands of type '{}'",
                 op, ty_name
             );
-            self.report_error(msg, span);
+            self.report_error(msg, None, span);
             return self.intern(Type::Error);
         }
 
@@ -165,12 +251,13 @@ impl TypeChecker {
                     "operator '{}' cannot be applied to operands of type '{}'",
                     op, lhs_name
                 ),
+                None,
                 span,
             );
             return self.intern(Type::Error);
         }
 
-        lhs
+        ty
     }
 
     fn same_type(&mut self, lhs: TypeId, rhs: TypeId, span: Option<Span>) -> Option<TypeId> {

@@ -112,7 +112,7 @@ impl fmt::Display for ASTType {
             ASTTypeKind::C32 => write!(f, "c32"),
             ASTTypeKind::F64 => write!(f, "f64"),
             ASTTypeKind::Bool => write!(f, "bool"),
-            ASTTypeKind::Unit => write!(f, "u0"),
+            ASTTypeKind::U0 => write!(f, "u0"),
             ASTTypeKind::Type => write!(f, "type"),
             ASTTypeKind::Pointer(inner) => write!(f, "*{}", inner),
             ASTTypeKind::Array(ty, elem_count) => write!(f, "[{}; {}]", ty, elem_count),

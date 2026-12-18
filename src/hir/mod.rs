@@ -12,4 +12,4 @@ pub use expr::{HIRExpr, HIRExprKind, HIRParam, HIRExprLiteral};
 pub use hir::{AttrId, ExprId, HIRModule, TypeNodeId};
 pub use lowering::HIRLowering;
 pub use printer::pretty_module;
-pub use types::HIRTypeKind;
+pub use types::{HIRTypeKind,Prim};

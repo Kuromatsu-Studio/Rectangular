@@ -3,6 +3,7 @@ pub struct TypeId(pub usize);
 
 #[derive(Debug, Clone, Copy, Hash, PartialEq, Eq)]
 pub enum Type {
+    U0,
     U8,
     I8,
     U16,
@@ -19,6 +20,7 @@ pub enum Type {
     C8,
     C16,
     C32,
+    TYPE,
     Pointer(TypeId),
     Error,
 }

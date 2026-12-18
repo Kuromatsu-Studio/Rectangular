@@ -30,7 +30,7 @@ impl fmt::Display for Prim {
             Prim::C16 => write!(f, "c16"),
             Prim::C32 => write!(f, "c32"),
             Prim::Bool => write!(f, "bool"),
-            Prim::Unit => write!(f, "unit"),
+            Prim::U0 => write!(f, "u0"),
             Prim::Type => write!(f, "type"),
             Prim::Error => write!(f, "<?>"),
         }

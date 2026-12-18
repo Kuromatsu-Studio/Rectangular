@@ -1,0 +1,47 @@
+use crate::{
+    hir::{HIRModule, HIRTypeKind, Prim, TypeNodeId},
+    type_checker::{
+        core::TypeChecker,
+        types::{Type, TypeId},
+    },
+};
+
+impl TypeChecker {
+    pub fn check_type_node(&mut self, module: &HIRModule, type_node_id: TypeNodeId) -> TypeId {
+        let ty_node = &module.types[type_node_id.0];
+
+        let ty_id = match &ty_node.kind {
+            HIRTypeKind::Primitive(prim) => {
+                let prim_ty = self.get_prim_types(prim);
+                self.intern(prim_ty)
+            }
+            _ => todo!("Support other type nodes"),
+        };
+
+        ty_id
+    }
+
+    fn get_prim_types(&self, prim: &Prim) -> Type {
+        match prim {
+            Prim::U0 => Type::U0,
+            Prim::I8 => Type::I8,
+            Prim::U8 => Type::U8,
+            Prim::I16 => Type::I16,
+            Prim::U16 => Type::U16,
+            Prim::I32 => Type::I32,
+            Prim::U32 => Type::U32,
+            Prim::I64 => Type::I64,
+            Prim::U64 => Type::U64,
+            Prim::ISIZE => Type::ISIZE,
+            Prim::USIZE => Type::USIZE,
+            Prim::F32 => Type::F32,
+            Prim::F64 => Type::F64,
+            Prim::Bool => Type::Bool,
+            Prim::C8 => Type::C8,
+            Prim::C16 => Type::C16,
+            Prim::C32 => Type::C32,
+            Prim::Type => Type::TYPE,
+            Prim::Error => Type::Error,
+        }
+    }
+}

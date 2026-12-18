@@ -74,6 +74,22 @@ impl TypeChecker {
         )
     }
 
+    pub fn is_integer(&self, id: TypeId) -> bool {
+        matches!(
+            self.types[id.0],
+            Type::I8
+                | Type::U8
+                | Type::I16
+                | Type::U16
+                | Type::I32
+                | Type::U32
+                | Type::I64
+                | Type::U64
+                | Type::USIZE
+                | Type::ISIZE
+        )
+    }
+
     pub fn type_mismatch_error(
         &mut self,
         expected_type: String,
@@ -81,11 +97,12 @@ impl TypeChecker {
         span: Option<Span>,
     ) {
         let msg = format!("'{}' does not match '{}'", expected_type, actual_type);
-        self.report_error(msg, span);
+        self.report_error(msg, None, span);
     }
 
     pub fn type_name(&self, id: TypeId) -> String {
         match &self.types[id.0] {
+            Type::U0 => "u0".to_string(),
             Type::I8 => "i8".to_string(),
             Type::U8 => "u8".to_string(),
             Type::I16 => "i16".to_string(),
@@ -102,6 +119,7 @@ impl TypeChecker {
             Type::C8 => "c8".to_string(),
             Type::C16 => "c16".to_string(),
             Type::C32 => "c32".to_string(),
+            Type::TYPE => "type".to_string(),
             Type::Pointer(inner) => {
                 format!("*{}", self.type_name(*inner))
             }
@@ -109,11 +127,11 @@ impl TypeChecker {
         }
     }
 
-    pub fn report_error(&mut self, msg: String, span: Option<Span>) {
+    pub fn report_error(&mut self, msg: String, hint: Option<String>, span: Option<Span>) {
         self.corrupted = true;
         self.diagnostics
             .borrow_mut()
-            .report(CompilerError::error(msg, span, None));
+            .report(CompilerError::error(msg, span, hint));
     }
 
     pub fn report_ice(&mut self, msg: String, span: Option<Span>) {
