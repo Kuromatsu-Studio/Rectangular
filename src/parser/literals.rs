@@ -32,6 +32,8 @@ impl Parser {
             | TType::U32Literal
             | TType::I64Literal
             | TType::U64Literal
+            | TType::ISizeLiteral
+            | TType::USizeLiteral
             | TType::IntLiteral
             | TType::F32Literal
             | TType::F64Literal

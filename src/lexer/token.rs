@@ -93,6 +93,8 @@ pub enum TType {
     U32Key,
     I64Key,
     U64Key,
+    ISIZEKey,
+    USIZEKey,
     F32Key,
     F64Key,
     C8Key,

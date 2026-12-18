@@ -104,6 +104,8 @@ impl fmt::Display for ASTType {
             ASTTypeKind::U32 => write!(f, "u32"),
             ASTTypeKind::I64 => write!(f, "i64"),
             ASTTypeKind::U64 => write!(f, "u64"),
+            ASTTypeKind::ISIZE => write!(f,"isize"),
+            ASTTypeKind::USIZE => write!(f,"usize"),
             ASTTypeKind::F32 => write!(f, "f32"),
             ASTTypeKind::C8 => write!(f, "c8"),
             ASTTypeKind::C16 => write!(f, "c16"),

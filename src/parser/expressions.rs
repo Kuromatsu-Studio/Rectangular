@@ -264,6 +264,8 @@ impl Parser {
             | TType::U32Literal
             | TType::I64Literal
             | TType::U64Literal
+            | TType::ISizeLiteral
+            | TType::USizeLiteral
             | TType::F32Literal
             | TType::F64Literal
             | TType::IntLiteral
@@ -324,6 +326,8 @@ impl Parser {
             | TType::U32Key
             | TType::I64Key
             | TType::U64Key
+            | TType::ISIZEKey
+            | TType::USIZEKey
             | TType::F32Key
             | TType::F64Key
             | TType::C8Key

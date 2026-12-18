@@ -31,6 +31,8 @@ impl HIRLowering {
             | ASTTypeKind::U32
             | ASTTypeKind::I64
             | ASTTypeKind::U64
+            | ASTTypeKind::ISIZE
+            | ASTTypeKind::USIZE
             | ASTTypeKind::F32
             | ASTTypeKind::F64
             | ASTTypeKind::C8

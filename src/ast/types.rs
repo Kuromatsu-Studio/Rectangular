@@ -14,6 +14,8 @@ pub enum ASTTypeKind {
     U32,
     I64,
     U64,
+    ISIZE,
+    USIZE,
     F32,
     F64,
     C8,

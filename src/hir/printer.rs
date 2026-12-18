@@ -22,6 +22,8 @@ impl fmt::Display for Prim {
             Prim::U32 => write!(f, "u32"),
             Prim::I64 => write!(f, "i64"),
             Prim::U64 => write!(f, "u64"),
+            Prim::ISIZE => write!(f, "isize"),
+            Prim::USIZE => write!(f, "usize"),
             Prim::F32 => write!(f, "f32"),
             Prim::F64 => write!(f, "f64"),
             Prim::C8 => write!(f, "c8"),
