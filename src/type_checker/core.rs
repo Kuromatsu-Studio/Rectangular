@@ -33,7 +33,7 @@ impl TypeChecker {
         self.in_progress = vec![false; hir_module.exprs.len()];
 
         for root in &hir_module.roots {
-            self.check_expr(hir_module, resolver, *root);
+            self.check_expr(hir_module, resolver, *root, None);
         }
     }
 
@@ -90,6 +90,10 @@ impl TypeChecker {
         )
     }
 
+    pub fn is_float(&self, id: TypeId) -> bool {
+        matches!(self.types[id.0], Type::F32 | Type::F64)
+    }
+
     pub fn type_mismatch_error(
         &mut self,
         expected_type: String,
@@ -127,6 +131,7 @@ impl TypeChecker {
         }
     }
 
+
     pub fn report_error(&mut self, msg: String, hint: Option<String>, span: Option<Span>) {
         self.corrupted = true;
         self.diagnostics
@@ -140,6 +145,8 @@ impl TypeChecker {
             .borrow_mut()
             .report(CompilerError::ice(msg, span, None));
     }
+
+
 
     pub fn is_corrupted(&self) -> bool {
         self.corrupted

@@ -27,6 +27,8 @@ pub struct ConstructorMember {
 
 #[derive(Debug)]
 pub enum HIRExprLiteral {
+    INT(isize),
+    FLT(f64),
     I8(i8),
     U8(u8),
     I16(i16),

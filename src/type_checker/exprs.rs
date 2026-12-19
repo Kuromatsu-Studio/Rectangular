@@ -15,6 +15,7 @@ impl TypeChecker {
         module: &HIRModule,
         resolver: &Resolver,
         expr_id: ExprId,
+        expected_type: Option<TypeId>,
     ) -> TypeId {
         if let Some(done) = self.expr_types[expr_id.0] {
             return done;
@@ -35,15 +36,19 @@ impl TypeChecker {
         self.in_progress[expr_id.0] = true;
 
         let ty_id = match &expr.kind {
-            HIRExprKind::Literal(lit) => self.expr_lit_type_id(lit),
+            HIRExprKind::Literal(lit) => self.expr_lit_type_id(lit, expected_type),
             HIRExprKind::Bind {
                 ty: annotation,
                 init,
                 ..
             } => {
                 let annotated = annotation.map(|ty_id| self.check_type_node(module, ty_id));
-                let init_ty =
-                    init.map(|init_id| (init_id, self.check_expr(module, resolver, init_id)));
+                let init_ty = init.map(|init_id| {
+                    (
+                        init_id,
+                        self.check_expr(module, resolver, init_id, annotated),
+                    )
+                });
 
                 match (annotated, init_ty) {
                     (Some(a), Some((i, t))) => {
@@ -78,48 +83,49 @@ impl TypeChecker {
                     DefKind::Bind { id } => id,
                     _ => todo!("Cater for more namers"),
                 };
-                let def_ty_id = self.check_expr(module, resolver, *def_id);
+                let def_ty_id = self.check_expr(module, resolver, *def_id, None);
                 def_ty_id
             }
-            HIRExprKind::Binary { op, lhs, rhs, .. } => {
-                let left_ty_id = self.check_expr(module, resolver, *lhs);
-                let right_ty_id = self.check_expr(module, resolver, *rhs);
-                match op {
-                    BinaryOp::Add
-                    | BinaryOp::Minus
-                    | BinaryOp::Mul
-                    | BinaryOp::Div
-                    | BinaryOp::Modulus => self.arithmetic_type_id(
-                        op,
-                        left_ty_id,
-                        right_ty_id,
-                        Some(expr.span.clone()),
-                    ),
-                    BinaryOp::Eq
-                    | BinaryOp::Neq
-                    | BinaryOp::Gt
-                    | BinaryOp::Lt
-                    | BinaryOp::Gte
-                    | BinaryOp::Lte => self.comparison_type_id(
-                        op,
-                        left_ty_id,
-                        right_ty_id,
-                        Some(expr.span.clone()),
-                    ),
-                    BinaryOp::LogicalOr | BinaryOp::LogicalAnd => {
-                        self.logical_type_id(op, left_ty_id, right_ty_id, Some(expr.span.clone()))
-                    }
-
-                    BinaryOp::BitAnd | BinaryOp::BitOr => {
-                        self.bitwise_type_id(op, left_ty_id, right_ty_id, Some(expr.span.clone()))
-                    }
-
-                    BinaryOp::Shr | BinaryOp::Shl => {
-                        self.shift_type_id(op, left_ty_id, right_ty_id, Some(expr.span.clone()))
-                    }
-                    _ => todo!("Support more binary operators"),
+            HIRExprKind::Binary { op, lhs, rhs, .. } => match op {
+                BinaryOp::Add
+                | BinaryOp::Minus
+                | BinaryOp::Mul
+                | BinaryOp::Div
+                | BinaryOp::Modulus => {
+                    let (l, r) = self.check_operands(module, resolver, *lhs, *rhs, expected_type);
+                    self.arithmetic_type_id(op, l, r, Some(expr.span.clone()))
                 }
-            }
+                BinaryOp::Eq
+                | BinaryOp::Neq
+                | BinaryOp::Gt
+                | BinaryOp::Lt
+                | BinaryOp::Gte
+                | BinaryOp::Lte => {
+                    let (l, r) = self.check_operands(module, resolver, *lhs, *rhs, None);
+                    self.comparison_type_id(op, l, r, Some(expr.span.clone()))
+                }
+                BinaryOp::LogicalOr | BinaryOp::LogicalAnd => {
+                    let bool_ty_id = self.intern(Type::Bool);
+                    let left_ty_id = self.check_expr(module, resolver, *lhs, Some(bool_ty_id));
+                    let right_ty_id = self.check_expr(module, resolver, *rhs, Some(bool_ty_id));
+
+                    self.logical_type_id(op, left_ty_id, right_ty_id, Some(expr.span.clone()))
+                }
+
+                BinaryOp::BitAnd | BinaryOp::BitOr | BinaryOp::BitXor => {
+                    let (l, r) = self.check_operands(module, resolver, *lhs, *rhs, expected_type);
+
+                    self.bitwise_type_id(op, l, r, Some(expr.span.clone()))
+                }
+
+                BinaryOp::Shr | BinaryOp::Shl => {
+                    let left_ty_id = self.check_expr(module, resolver, *lhs, expected_type);
+                    let right_ty_id = self.check_expr(module, resolver, *rhs, None);
+
+                    self.shift_type_id(op, left_ty_id, right_ty_id, Some(expr.span.clone()))
+                }
+                _ => todo!("Support more binary operators"),
+            },
             _ => todo!("Support more expressions"),
         };
 
@@ -272,7 +278,19 @@ impl TypeChecker {
         Some(lhs)
     }
 
-    fn expr_lit_type_id(&mut self, lit: &HIRExprLiteral) -> TypeId {
+    fn expr_lit_type_id(&mut self, lit: &HIRExprLiteral, expected: Option<TypeId>) -> TypeId {
+        if let HIRExprLiteral::INT(_) = lit {
+            return match expected {
+                Some(t) if self.is_integer(t) => t,
+                _ => self.intern(Type::ISIZE),
+            };
+        } else if let HIRExprLiteral::FLT(_) = lit {
+            return match expected {
+                Some(t) if self.is_float(t) => t,
+                _ => self.intern(Type::F64),
+            };
+        }
+
         let ty = match lit {
             HIRExprLiteral::I8(_) => Type::I8,
             HIRExprLiteral::U8(_) => Type::U8,
@@ -294,5 +312,32 @@ impl TypeChecker {
         };
         let ty_id = self.intern(ty);
         ty_id
+    }
+
+    fn is_bare_int(&self, module: &HIRModule, id: ExprId) -> bool {
+        matches!(
+            module.exprs[id.0].kind,
+            HIRExprKind::Literal(HIRExprLiteral::INT(_))
+        )
+    }
+
+    fn check_operands(
+        &mut self,
+        module: &HIRModule,
+        resolver: &Resolver,
+        lhs: ExprId,
+        rhs: ExprId,
+        hint: Option<TypeId>,
+    ) -> (TypeId, TypeId) {
+        //If the left side is a bare int literal check the right first
+        if self.is_bare_int(module, lhs) {
+            let right_ty = self.check_expr(module, resolver, rhs, hint);
+            let left_ty = self.check_expr(module, resolver, lhs, Some(right_ty));
+            (left_ty, right_ty)
+        } else {
+            let left_ty = self.check_expr(module, resolver, lhs, hint);
+            let right_ty = self.check_expr(module, resolver, rhs, Some(left_ty));
+            (left_ty, right_ty)
+        }
     }
 }

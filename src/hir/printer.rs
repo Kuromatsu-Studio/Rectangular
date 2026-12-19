@@ -40,6 +40,8 @@ impl fmt::Display for Prim {
 impl fmt::Display for HIRExprLiteral {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            HIRExprLiteral::INT(v) => write!(f,"{}int",v),
+            HIRExprLiteral::FLT(v) => write!(f,"{}flt",v),
             HIRExprLiteral::I8(v) => write!(f, "{}i8", v),
             HIRExprLiteral::U8(v) => write!(f, "{}u8", v),
             HIRExprLiteral::I16(v) => write!(f, "{}i16", v),

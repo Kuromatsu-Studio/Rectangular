@@ -23,6 +23,8 @@ impl fmt::Display for Span {
 impl fmt::Display for ASTExprLiteral {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            ASTExprLiteral::INT(v) => write!(f,"{}int",v),
+            ASTExprLiteral::FLT(v) => write!(f,"{}flt",v),
             ASTExprLiteral::I8(v) => write!(f, "{}i8", v),
             ASTExprLiteral::U8(v) => write!(f, "{}u8", v),
             ASTExprLiteral::I16(v) => write!(f, "{}i16", v),

@@ -285,6 +285,8 @@ impl HIRLowering {
 
     fn lower_literal(&mut self, literal: ASTExprLiteral) -> HIRExprLiteral {
         match literal {
+            ASTExprLiteral::INT(v) => HIRExprLiteral::INT(v),
+            ASTExprLiteral::FLT(v) => HIRExprLiteral::FLT(v),
             ASTExprLiteral::I8(v) => HIRExprLiteral::I8(v),
             ASTExprLiteral::U8(v) => HIRExprLiteral::U8(v),
             ASTExprLiteral::I16(v) => HIRExprLiteral::I16(v),
