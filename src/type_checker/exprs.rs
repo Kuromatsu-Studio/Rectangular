@@ -104,6 +104,15 @@ impl TypeChecker {
                     let (l, r) = self.check_operands(module, resolver, *lhs, *rhs, None);
                     self.comparison_type_id(op, l, r, Some(expr.span.clone()))
                 }
+                BinaryOp::Assign
+                | BinaryOp::AddAssign
+                | BinaryOp::SubAssign
+                | BinaryOp::MulAssign => {
+                    let left_ty_id = self.check_expr(module, resolver, *lhs, None);
+                    let right_ty_id = self.check_expr(module, resolver, *rhs, Some(left_ty_id));
+
+                    self.assign_ty_id(left_ty_id, right_ty_id, Some(expr.span.clone()))
+                }
                 BinaryOp::LogicalOr | BinaryOp::LogicalAnd => {
                     let bool_ty_id = self.intern(Type::Bool);
                     let left_ty_id = self.check_expr(module, resolver, *lhs, Some(bool_ty_id));
@@ -194,6 +203,21 @@ impl TypeChecker {
         self.in_progress[expr_id.0] = false; //Completed
         self.expr_types[expr_id.0] = Some(ty_id);
         ty_id
+    }
+
+    fn assign_ty_id(&mut self, lhs: TypeId, rhs: TypeId, span: Option<Span>) -> TypeId {
+        if self.is_error(lhs) || self.is_error(rhs) {
+            return self.intern(Type::Error);
+        }
+
+        if !self.is_compatible(lhs, rhs) {
+            let expected_name = self.type_name(lhs);
+            let actual_name = self.type_name(rhs);
+            self.type_mismatch_error(expected_name, actual_name, span);
+            return self.intern(Type::Error);
+        }
+
+        self.intern(Type::U0)
     }
 
     fn shift_type_id(
