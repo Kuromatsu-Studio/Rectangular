@@ -94,6 +94,13 @@ impl TypeChecker {
         matches!(self.types[id.0], Type::F32 | Type::F64)
     }
 
+    pub fn is_signed(&self, id: TypeId) -> bool {
+        matches!(
+            self.types[id.0],
+            Type::I8 | Type::I16 | Type::I32 | Type::I64 | Type::ISIZE | Type::F32 | Type::F64
+        )
+    }
+
     pub fn type_mismatch_error(
         &mut self,
         expected_type: String,
@@ -131,7 +138,6 @@ impl TypeChecker {
         }
     }
 
-
     pub fn report_error(&mut self, msg: String, hint: Option<String>, span: Option<Span>) {
         self.corrupted = true;
         self.diagnostics
@@ -145,8 +151,6 @@ impl TypeChecker {
             .borrow_mut()
             .report(CompilerError::ice(msg, span, None));
     }
-
-
 
     pub fn is_corrupted(&self) -> bool {
         self.corrupted

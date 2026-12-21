@@ -1,5 +1,5 @@
 use crate::{
-    ast::BinaryOp,
+    ast::{BinaryOp, UnaryOp},
     diagnostics::Span,
     hir::{ExprId, HIRExprKind, HIRExprLiteral, HIRModule},
     resolver::{DefKind, Resolver},
@@ -126,6 +126,68 @@ impl TypeChecker {
                 }
                 _ => todo!("Support more binary operators"),
             },
+            HIRExprKind::Unary { op, operand } => {
+                let hint = match op {
+                    UnaryOp::Not => Some(self.intern(Type::Bool)),
+                    _ => expected_type,
+                };
+                let operand_ty = self.check_expr(module, resolver, *operand, hint);
+                if self.is_error(operand_ty) {
+                    self.intern(Type::Error)
+                } else {
+                    match op {
+                        UnaryOp::Neg => {
+                            if !self.is_signed(operand_ty) {
+                                let ty_name = self.type_name(operand_ty);
+                                let msg = format!(
+                                    "unary operator '{}' cannot be applied to unsigned type '{}'",
+                                    op, ty_name
+                                );
+                                let err_hint= Some("unsigned types cant be negated, please consider converting to a signed type first".to_string());
+                                self.report_error(msg, err_hint, Some(expr.span.clone()));
+                                self.intern(Type::Error)
+                            } else {
+                                operand_ty
+                            }
+                        }
+                        UnaryOp::Not => {
+                            if !matches!(self.types[operand_ty.0], Type::Bool) {
+                                let ty_name = self.type_name(operand_ty);
+                                let msg = format!(
+                                    "operator '{}' cannot be applied to type '{}'",
+                                    op, ty_name
+                                );
+                                let err_hint = Some("! works on the bool type only try ~ for a bitwise not on integer types".to_string());
+                                self.report_error(msg, err_hint, Some(expr.span.clone()));
+                                self.intern(Type::Bool)
+                            } else {
+                                operand_ty
+                            }
+                        }
+                        UnaryOp::BitNot => {
+                            if !self.is_integer(operand_ty) {
+                                let ty_name = self.type_name(operand_ty);
+                                let msg = format!(
+                                    "operator '{}' cannot be applied to type '{}'",
+                                    op, ty_name
+                                );
+                                let err_hint = Some("~ only works on integer types".to_string());
+                                self.report_error(msg, err_hint, Some(expr.span.clone()));
+                                self.intern(Type::Error)
+                            } else {
+                                operand_ty
+                            }
+                        }
+                        UnaryOp::Invalid => {
+                            self.report_ice(
+                                "The parser and hir should have caught this".to_string(),
+                                Some(expr.span.clone()),
+                            );
+                            self.intern(Type::Error)
+                        }
+                    }
+                }
+            }
             _ => todo!("Support more expressions"),
         };
 

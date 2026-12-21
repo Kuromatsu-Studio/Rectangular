@@ -148,6 +148,18 @@ pub enum UnaryOp {
     Invalid,
 }
 
+impl fmt::Display for UnaryOp {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let symbol = match self {
+            UnaryOp::Neg => "-",
+            UnaryOp::Not => "!",
+            UnaryOp::BitNot => "~",
+            UnaryOp::Invalid => "<invalid>",
+        };
+        write!(f, "{symbol}")
+    }
+}
+
 impl UnaryOp {
     pub fn new(ttype: &TType) -> Self {
         match ttype {
