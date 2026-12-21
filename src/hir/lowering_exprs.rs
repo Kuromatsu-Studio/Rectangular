@@ -38,7 +38,7 @@ impl HIRLowering {
             None => None,
         };
 
-        Some(HIRExprKind::Bind {
+        Some(HIRExprKind::Let {
             attrs,
             name,
             ty,
@@ -102,7 +102,7 @@ impl HIRLowering {
                 let ty_id = self.lower_type(*ty)?;
                 HIRExprKind::TypeValue(ty_id)
             }
-            ASTExprKind::Bind { name, ty, init } => self.bind_kind(Vec::new(), *name, ty, init)?,
+            ASTExprKind::Let { name, ty, init } => self.bind_kind(Vec::new(), *name, ty, init)?,
             ASTExprKind::Attributed {
                 attributes,
                 binding,
@@ -112,7 +112,7 @@ impl HIRLowering {
                 let ASTExpr { kind, .. } = *binding;
 
                 match kind {
-                    ASTExprKind::Bind { name, ty, init } => {
+                    ASTExprKind::Let { name, ty, init } => {
                         self.bind_kind(attrs, *name, ty, init)?
                     }
                     _ => {

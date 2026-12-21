@@ -34,7 +34,7 @@ impl<'a> Lexer<'a> {
             ("false".to_string(), TType::False),
             ("return".to_string(), TType::Return),
             ("struct".to_string(), TType::Struct),
-            ("bind".to_string(), TType::Bind),
+            ("let".to_string(), TType::Let),
             ("if".to_string(), TType::If),
             ("else".to_string(), TType::Else),
             ("break".to_string(), TType::Break),

@@ -28,7 +28,7 @@ pub enum ASTExprKind {
     Binary(Box<ASTExpr>, BinaryOp, Box<ASTExpr>),
     Unary(UnaryOp, Box<ASTExpr>),
     Block(Vec<ASTExpr>),
-    Bind {
+    Let {
         name: Box<ASTExpr>,
         ty: Option<ASTType>,
         init: Option<Box<ASTExpr>>,

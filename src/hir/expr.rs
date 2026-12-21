@@ -86,7 +86,7 @@ pub enum HIRExprKind {
         kind: ComptimeKind,
         expr: ExprId,
     },
-    Bind {
+    Let {
         attrs: Vec<AttrId>,
         name: String,
         ty: Option<TypeNodeId>,

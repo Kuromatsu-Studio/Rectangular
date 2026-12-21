@@ -22,7 +22,7 @@ impl Resolver {
         let def_id = DefId(self.definitions.len());
 
         let (name, kind) = match &expr.kind {
-            HIRExprKind::Bind { name, .. } => (name.clone(), DefKind::Bind { id: expr.id }),
+            HIRExprKind::Let { name, .. } => (name.clone(), DefKind::Let { id: expr.id }),
             _ => return,
         };
 

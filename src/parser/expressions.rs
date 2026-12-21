@@ -82,9 +82,9 @@ impl Parser {
         })
     }
 
-    fn parse_bind(&mut self) -> Option<ASTExpr> {
+    fn parse_let(&mut self) -> Option<ASTExpr> {
         let start = self.current_token()?.span.start;
-        self.expect_token(TType::Bind)?;
+        self.expect_token(TType::Let)?;
 
         let name = self.parse_identifier()?;
 
@@ -106,7 +106,7 @@ impl Parser {
         let span = Span::new(start, end);
 
         Some(ASTExpr::new(
-            ASTExprKind::Bind {
+            ASTExprKind::Let {
                 name: Box::new(name),
                 ty,
                 init,
@@ -276,7 +276,7 @@ impl Parser {
             | TType::Char32Literal
             | TType::True
             | TType::False => self.parse_literal(),
-            TType::Bind => self.parse_bind(),
+            TType::Let => self.parse_let(),
             TType::Struct => self.parse_struct_expr(),
             TType::Fn => self.parse_lambda_expr(),
             TType::If => self.parse_if_expr(),
@@ -632,7 +632,7 @@ impl Parser {
         if self.current_token()?.token_type == TType::Semicolon {
             self.advance();
         }
-        let binding = self.parse_bind()?;
+        let binding = self.parse_let()?;
         let end = self.last_end;
         let span = Span::new(start, end);
         Some(ASTExpr::new(

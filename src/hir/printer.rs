@@ -268,13 +268,13 @@ fn fmt_expr(w: &mut dyn fmt::Write, module: &HIRModule, id: ExprId, depth: usize
                 write!(w, "{}}}", pad)
             }
         }
-        HIRExprKind::Bind {
+        HIRExprKind::Let {
             attrs,
             name,
             ty,
             init,
         } => {
-            writeln!(w, "{}Bind @ {} {{", pad, expr.span)?;
+            writeln!(w, "{}Let @ {} {{", pad, expr.span)?;
             write!(w, "{}    name: {}", ind(depth + 1), name)?;
             if let Some(t) = ty {
                 writeln!(w)?;

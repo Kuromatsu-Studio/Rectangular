@@ -59,7 +59,7 @@ pub fn expr_children(expr: &HIRExpr, out: &mut Vec<ExprId>) {
         | HIRExprKind::Struct { .. }
         | HIRExprKind::TypeValue(_)
         | HIRExprKind::Block(_)
-        | HIRExprKind::Bind { .. }
+        | HIRExprKind::Let { .. }
         | HIRExprKind::Break
         | HIRExprKind::Continue => {}
     }

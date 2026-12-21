@@ -1,5 +1,3 @@
-use std::ops::DivAssign;
-
 use crate::{
     ast::{BinaryOp, UnaryOp},
     diagnostics::Span,
@@ -39,7 +37,7 @@ impl TypeChecker {
 
         let ty_id = match &expr.kind {
             HIRExprKind::Literal(lit) => self.expr_lit_type_id(lit, expected_type),
-            HIRExprKind::Bind {
+            HIRExprKind::Let {
                 ty: annotation,
                 init,
                 ..
@@ -65,7 +63,7 @@ impl TypeChecker {
                     (Some(a), None) => a,
                     (None, Some((_, t))) => t,
                     (None, None) => {
-                        self.report_ice("The parser should have blocked bindings that lack both an annotation and an instantiation".to_string(),
+                        self.report_ice("The parser should have blocked lets that lack both an annotation and an instantiation".to_string(),
                             Some(expr.span.clone()));
                         self.intern(Type::Error)
                     }
@@ -82,7 +80,7 @@ impl TypeChecker {
 
                 let def_kind = &resolver.definitions[def_id.0].kind;
                 let def_id = match def_kind {
-                    DefKind::Bind { id } => id,
+                    DefKind::Let { id } => id,
                     _ => todo!("Cater for more namers"),
                 };
                 let def_ty_id = self.check_expr(module, resolver, *def_id, None);
@@ -145,7 +143,7 @@ impl TypeChecker {
                     let left_ty_id = self.check_expr(module, resolver, *lhs, None);
                     let right_ty_id = self.check_expr(module, resolver, *rhs, Some(left_ty_id));
 
-                    self.assign_ty_id(op, left_ty_id, right_ty_id, Some(expr.span.clone()))
+                    self.assign_ty_id(left_ty_id, right_ty_id, Some(expr.span.clone()))
                 }
                 _ => todo!("Support more binary operators"),
             },
@@ -244,13 +242,7 @@ impl TypeChecker {
         self.intern(Type::U0)
     }
 
-    fn assign_ty_id(
-        &mut self,
-        op: &BinaryOp,
-        lhs: TypeId,
-        rhs: TypeId,
-        span: Option<Span>,
-    ) -> TypeId {
+    fn assign_ty_id(&mut self, lhs: TypeId, rhs: TypeId, span: Option<Span>) -> TypeId {
         if self.is_error(lhs) || self.is_error(rhs) {
             return self.intern(Type::Error);
         }

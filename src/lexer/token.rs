@@ -75,7 +75,7 @@ pub enum TType {
     Fn,
     Type,
     Return,
-    Bind,
+    Let,
     Struct,
     If,
     Else,

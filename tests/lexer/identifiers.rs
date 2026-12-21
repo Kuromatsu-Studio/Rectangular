@@ -1,7 +1,8 @@
-#[macro_use] mod macro_f;
+#[macro_use]
+mod macro_f;
 
 use crate::common::{make_diag, make_lexer};
-use rectangular::lexer::{self, TType};
+use rectangular::lexer::TType;
 
 // common_test(function name, string of what you want to test, the type you expect)
 lexer_ctest!(plain_identifier, "myvar", Identifier);
@@ -10,7 +11,7 @@ lexer_ctest!(identifier_starting_with_keyword, "lett", Identifier);
 // Keywords
 lexer_ctest!(keyword_true, "true", True);
 lexer_ctest!(keyword_false, "false", False);
-lexer_ctest!(keyword_return, "return",  Return);
+lexer_ctest!(keyword_return, "return", Return);
 lexer_ctest!(keyword_continue, "continue", Continue);
 lexer_ctest!(keyword_break, "break", Break);
 
@@ -26,13 +27,13 @@ fn keyword_struct() {
 }
 
 #[test]
-fn keyword_bind() {
-    let diag = make_diag("bind");
-    let mut lexer = make_lexer("bind", diag);
+fn keyword_let() {
+    let diag = make_diag("let");
+    let mut lexer = make_lexer("let", diag);
     let tokens = lexer.tokenize();
 
-    assert_eq!(tokens[0].token_type, TType::Bind);
-    assert_eq!(tokens[0].lexeme, "bind");
+    assert_eq!(tokens[0].token_type, TType::Let);
+    assert_eq!(tokens[0].lexeme, "let");
     assert_eq!(tokens[1].token_type, TType::End)
 }
 
@@ -73,7 +74,7 @@ lexer_ctest!(keyword_bool_type, "bool", BoolKey);
 lexer_ctest!(keyword_typekey, "type", TypeKey);
 
 #[test]
-fn keyword_U0key() {
+fn keyword_u0key() {
     let diag = make_diag("u0");
     let mut lexer = make_lexer("u0", diag);
     let tokens = lexer.tokenize();

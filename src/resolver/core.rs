@@ -32,7 +32,7 @@ pub struct Scope {
 
 #[derive(Debug)]
 pub enum DefKind {
-    Bind { id: ExprId },
+    Let { id: ExprId },
     Param { lambda: ExprId, index: usize },
 }
 
@@ -83,7 +83,7 @@ impl Resolver {
 
         match expr {
             Some(e) => match &e.kind {
-                HIRExprKind::Bind {
+                HIRExprKind::Let {
                     attrs, ty, init, ..
                 } => {
                     for attr in attrs {

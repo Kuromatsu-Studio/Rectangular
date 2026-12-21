@@ -302,9 +302,9 @@ impl ASTExpr {
                 write!(f, "")
             }
 
-            ASTExprKind::Bind { name, ty, init } => {
+            ASTExprKind::Let { name, ty, init } => {
                 indent(f, depth)?;
-                write!(f, "Bind @ {} ", self.span)?;
+                write!(f, "Let @ {} ", self.span)?;
                 name.fmt_pretty(f, depth)?;
                 if let Some(ty_val) = ty {
                     write!(f, ", type: {}", ty_val)?;
