@@ -1,3 +1,5 @@
+use std::ops::DivAssign;
+
 use crate::{
     ast::{BinaryOp, UnaryOp},
     diagnostics::Span,
@@ -104,14 +106,20 @@ impl TypeChecker {
                     let (l, r) = self.check_operands(module, resolver, *lhs, *rhs, None);
                     self.comparison_type_id(op, l, r, Some(expr.span.clone()))
                 }
-                BinaryOp::Assign
-                | BinaryOp::AddAssign
+                BinaryOp::AddAssign
                 | BinaryOp::SubAssign
-                | BinaryOp::MulAssign => {
+                | BinaryOp::MulAssign
+                | BinaryOp::DivAssign => {
                     let left_ty_id = self.check_expr(module, resolver, *lhs, None);
                     let right_ty_id = self.check_expr(module, resolver, *rhs, Some(left_ty_id));
 
-                    self.assign_ty_id(left_ty_id, right_ty_id, Some(expr.span.clone()))
+                    self.compound_assign_type_id(
+                        op,
+                        left_ty_id,
+                        right_ty_id,
+                        Some(expr.span.clone()),
+                    );
+                    self.intern(Type::U0)
                 }
                 BinaryOp::LogicalOr | BinaryOp::LogicalAnd => {
                     let bool_ty_id = self.intern(Type::Bool);
@@ -132,6 +140,12 @@ impl TypeChecker {
                     let right_ty_id = self.check_expr(module, resolver, *rhs, None);
 
                     self.shift_type_id(op, left_ty_id, right_ty_id, Some(expr.span.clone()))
+                }
+                BinaryOp::Assign => {
+                    let left_ty_id = self.check_expr(module, resolver, *lhs, None);
+                    let right_ty_id = self.check_expr(module, resolver, *rhs, Some(left_ty_id));
+
+                    self.assign_ty_id(op, left_ty_id, right_ty_id, Some(expr.span.clone()))
                 }
                 _ => todo!("Support more binary operators"),
             },
@@ -205,7 +219,38 @@ impl TypeChecker {
         ty_id
     }
 
-    fn assign_ty_id(&mut self, lhs: TypeId, rhs: TypeId, span: Option<Span>) -> TypeId {
+    fn compound_assign_type_id(
+        &mut self,
+        op: &BinaryOp,
+        lhs: TypeId,
+        rhs: TypeId,
+        span: Option<Span>,
+    ) -> TypeId {
+        match op {
+            BinaryOp::AddAssign
+            | BinaryOp::SubAssign
+            | BinaryOp::MulAssign
+            | BinaryOp::DivAssign => {
+                let _ = self.arithmetic_type_id(op, lhs, rhs, span);
+            }
+            // BinaryOp::BitAndAssign | BinaryOp::BitOrAssign | BinaryOp::BitXorAssign => {
+            //     let _ = self.bitwise_type_id(op, lhs, rhs, span);
+            // }
+            // BinaryOp::ShlAssign | BinaryOp::ShrAssign => {
+            //     let _ = self.shift_type_id(op, lhs, rhs, span);
+            // }
+            _ => {}
+        }
+        self.intern(Type::U0)
+    }
+
+    fn assign_ty_id(
+        &mut self,
+        op: &BinaryOp,
+        lhs: TypeId,
+        rhs: TypeId,
+        span: Option<Span>,
+    ) -> TypeId {
         if self.is_error(lhs) || self.is_error(rhs) {
             return self.intern(Type::Error);
         }
@@ -214,7 +259,7 @@ impl TypeChecker {
             let expected_name = self.type_name(lhs);
             let actual_name = self.type_name(rhs);
             self.type_mismatch_error(expected_name, actual_name, span);
-            return self.intern(Type::Error);
+            return self.intern(Type::U0);
         }
 
         self.intern(Type::U0)
