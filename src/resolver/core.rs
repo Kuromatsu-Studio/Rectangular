@@ -112,9 +112,7 @@ impl Resolver {
 
                     self.resolve_params(module, params, root);
 
-                    if let Some(ret_ty) = ret {
-                        self.resolve_type(module, *ret_ty);
-                    }
+                    self.resolve_type(module, *ret);
 
                     self.define_scope(module, &[*body]);
                     self.resolve_expr(module, *body);

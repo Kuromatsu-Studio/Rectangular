@@ -13,7 +13,7 @@ enum FnParam {
 struct FnSignature {
     start: usize,
     params: Vec<FnParam>,
-    ret_ty: Option<ASTType>,
+    ret_ty: ASTType,
 }
 
 impl Parser {
@@ -50,13 +50,8 @@ impl Parser {
         }
 
         self.expect_token(TType::Rparen)?;
-
-        let ret_ty = if self.current_token()?.token_type == TType::Colon {
-            self.advance();
-            Some(self.parse_type()?)
-        } else {
-            None
-        };
+        self.expect_token(TType::Colon)?;
+        let ret_ty = self.parse_type()?;
 
         Some(FnSignature {
             start,
@@ -108,17 +103,7 @@ impl Parser {
                 span,
             ));
         } else {
-            let ret_ty = match sig.ret_ty {
-                Some(ty) => ty,
-                None => {
-                    self.report(
-                        "lambda types and declarations must always have a return type annotation"
-                            .to_string(),
-                        Some(Span::new(sig.start, self.last_end)),
-                    );
-                    return None;
-                }
-            };
+            let ret_ty = sig.ret_ty;
 
             let end = self.last_end;
             let span = Span::new(sig.start, end);
@@ -126,7 +111,7 @@ impl Parser {
                 return Some(ASTExpr::new(
                     ASTExprKind::Lambda {
                         params,
-                        ret_ty: Some(ret_ty),
+                        ret_ty: ret_ty,
                         body: None,
                     },
                     span,

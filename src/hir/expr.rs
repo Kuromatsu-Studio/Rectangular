@@ -94,7 +94,7 @@ pub enum HIRExprKind {
     },
     Lambda {
         params: Vec<HIRParam>,
-        ret: Option<TypeNodeId>,
+        ret: TypeNodeId,
         body: ExprId,
     },
     LambdaDecl {

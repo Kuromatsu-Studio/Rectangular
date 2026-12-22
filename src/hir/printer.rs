@@ -40,8 +40,8 @@ impl fmt::Display for Prim {
 impl fmt::Display for HIRExprLiteral {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            HIRExprLiteral::INT(v) => write!(f,"{}int",v),
-            HIRExprLiteral::FLT(v) => write!(f,"{}flt",v),
+            HIRExprLiteral::INT(v) => write!(f, "{}int", v),
+            HIRExprLiteral::FLT(v) => write!(f, "{}flt", v),
             HIRExprLiteral::I8(v) => write!(f, "{}i8", v),
             HIRExprLiteral::U8(v) => write!(f, "{}u8", v),
             HIRExprLiteral::I16(v) => write!(f, "{}i16", v),
@@ -311,10 +311,9 @@ fn fmt_expr(w: &mut dyn fmt::Write, module: &HIRModule, id: ExprId, depth: usize
                 fmt_param(w, module, p)?;
             }
             write!(w, ")")?;
-            if let Some(t) = ret {
-                write!(w, ": ")?;
-                fmt_type(w, module, *t)?;
-            }
+            write!(w, ": ")?;
+            fmt_type(w, module, *ret)?;
+
             writeln!(w, " -> {{")?;
             fmt_expr(w, module, *body, depth + 1)?;
             writeln!(w)?;

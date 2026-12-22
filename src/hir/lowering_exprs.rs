@@ -172,10 +172,7 @@ impl HIRLowering {
                     .map(|p| self.lower_param(p))
                     .collect::<Option<Vec<_>>>()?;
 
-                let r_ty = match ret_ty {
-                    Some(r) => self.lower_type(r),
-                    None => None,
-                };
+                let r_ty = self.lower_type(ret_ty)?;
 
                 match body {
                     Some(b) => {
@@ -186,18 +183,9 @@ impl HIRLowering {
                             body: body_id,
                         }
                     }
-                    None => match r_ty {
-                        Some(ret) => HIRExprKind::LambdaDecl {
-                            params: hir_params,
-                            ret,
-                        },
-                        None => {
-                            self.report(
-                                "a bodyless lambda declaration requires a return type".to_string(),
-                                Some(span.clone()),
-                            );
-                            return None;
-                        }
+                    None => HIRExprKind::LambdaDecl {
+                        params: hir_params,
+                        ret: r_ty,
                     },
                 }
             }

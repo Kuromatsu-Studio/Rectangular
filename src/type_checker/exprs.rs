@@ -69,6 +69,15 @@ impl TypeChecker {
                     }
                 }
             }
+            HIRExprKind::Block(exprs) => match exprs.split_last() {
+                None => self.intern(Type::U0),
+                Some((last, rest)) => {
+                    for e in rest {
+                        self.check_expr(module, resolver, *e, None);
+                    }
+                    self.check_expr(module, resolver, *last, expected_type)
+                }
+            },
             HIRExprKind::Identifier(_) => {
                 let Some(def_id) = &resolver.refs[expr_id.0] else {
                     self.report_ice(

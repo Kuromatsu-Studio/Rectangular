@@ -35,7 +35,7 @@ pub enum ASTExprKind {
     },
     Lambda {
         params: Vec<ASTParam>,
-        ret_ty: Option<ASTType>,
+        ret_ty: ASTType,
         body: Option<Box<ASTExpr>>,
     },
     Struct {

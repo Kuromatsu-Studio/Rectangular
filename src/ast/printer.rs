@@ -23,8 +23,8 @@ impl fmt::Display for Span {
 impl fmt::Display for ASTExprLiteral {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            ASTExprLiteral::INT(v) => write!(f,"{}int",v),
-            ASTExprLiteral::FLT(v) => write!(f,"{}flt",v),
+            ASTExprLiteral::INT(v) => write!(f, "{}int", v),
+            ASTExprLiteral::FLT(v) => write!(f, "{}flt", v),
             ASTExprLiteral::I8(v) => write!(f, "{}i8", v),
             ASTExprLiteral::U8(v) => write!(f, "{}u8", v),
             ASTExprLiteral::I16(v) => write!(f, "{}i16", v),
@@ -33,8 +33,8 @@ impl fmt::Display for ASTExprLiteral {
             ASTExprLiteral::U32(v) => write!(f, "{}u32", v),
             ASTExprLiteral::I64(v) => write!(f, "{}i64", v),
             ASTExprLiteral::U64(v) => write!(f, "{}u64", v),
-            ASTExprLiteral::USIZE(v) => write!(f,"{}uz",v),
-            ASTExprLiteral::ISIZE(v) => write!(f,"{}iz",v),
+            ASTExprLiteral::USIZE(v) => write!(f, "{}uz", v),
+            ASTExprLiteral::ISIZE(v) => write!(f, "{}iz", v),
             ASTExprLiteral::F32(v) => write!(f, "{}f32", v),
             ASTExprLiteral::F64(v) => write!(f, "{}f64", v),
             ASTExprLiteral::Bool(v) => write!(f, "{}", v),
@@ -106,8 +106,8 @@ impl fmt::Display for ASTType {
             ASTTypeKind::U32 => write!(f, "u32"),
             ASTTypeKind::I64 => write!(f, "i64"),
             ASTTypeKind::U64 => write!(f, "u64"),
-            ASTTypeKind::ISIZE => write!(f,"isize"),
-            ASTTypeKind::USIZE => write!(f,"usize"),
+            ASTTypeKind::ISIZE => write!(f, "isize"),
+            ASTTypeKind::USIZE => write!(f, "usize"),
             ASTTypeKind::F32 => write!(f, "f32"),
             ASTTypeKind::C8 => write!(f, "c8"),
             ASTTypeKind::C16 => write!(f, "c16"),
@@ -284,9 +284,7 @@ impl ASTExpr {
                 }
                 write!(f, ")")?;
 
-                if let Some(ty) = ret_ty {
-                    write!(f, ": {}", ty)?;
-                }
+                write!(f, ": {}", ret_ty)?;
 
                 if body.is_some() {
                     writeln!(f, "-> {{")?;
