@@ -106,6 +106,68 @@ impl TypeChecker {
                     self.check_expr(module, resolver, *last, expected_type)
                 }
             },
+            HIRExprKind::Call { callee, args } => {
+                let callee_expr = &module.exprs[callee.0];
+                let callee_ty = self.check_expr(module, resolver, *callee, None);
+
+                if self.is_error(callee_ty) {
+                    for arg in args {
+                        self.check_expr(module, resolver, *arg, None);
+                    }
+                    return self.intern(Type::Error);
+                }
+
+                let sig = match &self.types[callee_ty.0] {
+                    Type::Lambda { params, ret } => Some((params.clone(), *ret)),
+                    _ => None,
+                };
+
+                match sig {
+                    Some((params, ret)) => {
+                        if params.len() != args.len() {
+                            self.report_error(
+                                format!(
+                                    "Expected '{}' argument(s) but got '{}'",
+                                    params.len(),
+                                    args.len()
+                                ),
+                                Some("Please ensure that the number of arguments match the number of parameters the lambda was declared with".to_string()),
+                                Some(expr.span.clone()),
+                            );
+                        }
+
+                        for (i, (arg, param_ty)) in args.iter().zip(params.iter()).enumerate() {
+                            let arg_ty = self.check_expr(module, resolver, *arg, Some(*param_ty));
+                            if !self.is_compatible(*param_ty, arg_ty) {
+                                let param_ty_name = self.type_name(*param_ty);
+                                let arg_ty_name = self.type_name(arg_ty);
+                                let arg_num = i + 1;
+                                let msg = format!(
+                                    "Argument '{}' expected type '{}' but got '{}'",
+                                    arg_num, param_ty_name, arg_ty_name
+                                );
+                                self.report_error(
+                                    msg,
+                                    None,
+                                    Some(module.exprs[arg.0].span.clone()),
+                                );
+                            }
+                        }
+
+                        ret
+                    }
+                    None => {
+                        let ty_name = self.type_name(callee_ty);
+                        let msg = format!("Value of type '{}' is not callable", ty_name);
+                        let hint = Some(
+                            "Only lambda types for example 'fn(): u0' are callable".to_string(),
+                        );
+                        self.report_error(msg, hint, Some(callee_expr.span.clone()));
+
+                        self.intern(Type::Error)
+                    }
+                }
+            }
             HIRExprKind::Identifier(_) => {
                 let Some(def_id) = &resolver.refs[expr_id.0] else {
                     self.report_ice(
@@ -115,13 +177,25 @@ impl TypeChecker {
                     return self.intern(Type::Error);
                 };
 
-                let def_kind = &resolver.definitions[def_id.0].kind;
-                let def_id = match def_kind {
-                    DefKind::Let { id } => id,
-                    _ => todo!("Cater for more namers"),
-                };
-                let def_ty_id = self.check_expr(module, resolver, *def_id, None);
-                def_ty_id
+                match &resolver.definitions[def_id.0].kind {
+                    DefKind::Let { id } => self.check_expr(module, resolver, *id, None),
+                    DefKind::Param { lambda, index } => {
+                        let parent_expr = &module.exprs[lambda.0];
+                        match &parent_expr.kind {
+                            HIRExprKind::Lambda { params, .. } => {
+                                let param = &params[*index];
+                                self.check_type_node(module, param.ty)
+                            }
+                            _ => {
+                                self.report_ice(
+                                    "Params should only be tied to lambdas".to_string(),
+                                    Some(parent_expr.span.clone()),
+                                );
+                                self.intern(Type::Error)
+                            }
+                        }
+                    }
+                }
             }
             HIRExprKind::Binary { op, lhs, rhs, .. } => match op {
                 BinaryOp::Add
