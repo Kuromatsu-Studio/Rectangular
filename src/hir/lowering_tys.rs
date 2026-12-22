@@ -63,7 +63,7 @@ impl HIRLowering {
             } => {
                 let params = self.type_ids(type_params)?;
                 let ret_ty = self.lower_type(*return_type)?;
-                HIRTypeKind::Function {
+                HIRTypeKind::Lambda {
                     params,
                     return_ty: ret_ty,
                 }

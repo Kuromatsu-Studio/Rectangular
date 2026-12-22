@@ -134,6 +134,13 @@ impl TypeChecker {
             Type::Pointer(inner) => {
                 format!("*{}", self.type_name(*inner))
             }
+            Type::Lambda { params, ret } => {
+                let param_names: Vec<String> =
+                    params.iter().map(|param| self.type_name(*param)).collect();
+
+                let ret_name = self.type_name(*ret);
+                format!("fn({}): {}", param_names.join(", "), ret_name)
+            }
             Type::Error => "<error>".to_string(),
         }
     }

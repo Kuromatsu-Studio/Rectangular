@@ -1,7 +1,7 @@
 use crate::{
     ast::{BinaryOp, UnaryOp},
     diagnostics::Span,
-    hir::{ExprId, HIRExprKind, HIRExprLiteral, HIRModule},
+    hir::{ExprId, HIRExprKind, HIRExprLiteral, HIRModule, HIRParam, TypeNodeId},
     resolver::{DefKind, Resolver},
     type_checker::{
         core::TypeChecker,
@@ -43,6 +43,18 @@ impl TypeChecker {
                 ..
             } => {
                 let annotated = annotation.map(|ty_id| self.check_type_node(module, ty_id));
+                if let Some(init_id) = init {
+                    if let HIRExprKind::Lambda { params, ret, .. } = &module.exprs[init_id.0].kind {
+                        if annotated.is_none() {
+                            let (sig, _) = self.lambda_signature(module, params, ret);
+                            self.expr_types[expr_id.0] = Some(sig);
+                        }
+                    }
+                }
+                if let Some(a) = annotated {
+                    self.expr_types[expr_id.0] = Some(a);
+                }
+
                 let init_ty = init.map(|init_id| {
                     (
                         init_id,
@@ -68,6 +80,22 @@ impl TypeChecker {
                         self.intern(Type::Error)
                     }
                 }
+            }
+            HIRExprKind::Lambda { params, ret, body } => {
+                let (fn_ty, ret_ty) = self.lambda_signature(module, params, ret);
+
+                let body_id = self.check_expr(module, resolver, *body, Some(ret_ty));
+                if !self.is_compatible(ret_ty, body_id) {
+                    let ret_name = self.type_name(ret_ty);
+                    let body_ret_name = self.type_name(body_id);
+                    let msg = format!(
+                        "Lambda was annotated with return type of '{}' but got a return type of '{}'",
+                        ret_name, body_ret_name
+                    );
+                    self.report_error(msg, None, Some(expr.span.clone()));
+                }
+
+                fn_ty
             }
             HIRExprKind::Block(exprs) => match exprs.split_last() {
                 None => self.intern(Type::U0),
@@ -224,6 +252,28 @@ impl TypeChecker {
         self.in_progress[expr_id.0] = false; //Completed
         self.expr_types[expr_id.0] = Some(ty_id);
         ty_id
+    }
+
+    fn lambda_signature(
+        &mut self,
+        module: &HIRModule,
+        params: &[HIRParam],
+        ret: &TypeNodeId,
+    ) -> (TypeId, TypeId) {
+        let param_tys: Vec<TypeId> = params
+            .iter()
+            .map(|p| self.check_type_node(module, p.ty))
+            .collect();
+
+        let ret_ty_id = self.check_type_node(module, *ret);
+
+        (
+            self.intern(Type::Lambda {
+                params: param_tys,
+                ret: ret_ty_id,
+            }),
+            ret_ty_id,
+        )
     }
 
     fn compound_assign_type_id(

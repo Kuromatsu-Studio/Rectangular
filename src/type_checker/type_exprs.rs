@@ -15,6 +15,18 @@ impl TypeChecker {
                 let prim_ty = self.get_prim_types(prim);
                 self.intern(prim_ty)
             }
+            HIRTypeKind::Lambda { params, return_ty } => {
+                let param_tys: Vec<TypeId> = params
+                    .iter()
+                    .map(|t| self.check_type_node(module, *t))
+                    .collect();
+
+                let ret_ty = self.check_type_node(module, *return_ty);
+                self.intern(Type::Lambda {
+                    params: param_tys,
+                    ret: ret_ty,
+                })
+            }
             _ => todo!("Support other type nodes"),
         };
 

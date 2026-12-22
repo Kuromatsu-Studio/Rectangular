@@ -1,7 +1,7 @@
 #[derive(Debug, Clone, Copy, Hash, PartialEq, Eq)]
 pub struct TypeId(pub usize);
 
-#[derive(Debug, Clone, Copy, Hash, PartialEq, Eq)]
+#[derive(Debug, Clone,Hash, PartialEq, Eq)]
 pub enum Type {
     U0,
     U8,
@@ -22,5 +22,6 @@ pub enum Type {
     C32,
     TYPE,
     Pointer(TypeId),
+    Lambda { params: Vec<TypeId>, ret: TypeId },
     Error,
 }

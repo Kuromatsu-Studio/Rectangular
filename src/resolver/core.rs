@@ -175,7 +175,7 @@ impl Resolver {
                 self.type_refs[id.0] = def;
             }
             HIRTypeKind::Pointer(inner) => self.resolve_type(module, *inner),
-            HIRTypeKind::Function { params, return_ty } => {
+            HIRTypeKind::Lambda { params, return_ty } => {
                 for param in params {
                     self.resolve_type(module, *param);
                 }

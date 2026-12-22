@@ -87,7 +87,7 @@ fn fmt_type(w: &mut dyn fmt::Write, module: &HIRModule, id: TypeNodeId) -> fmt::
             write!(w, "*")?;
             fmt_type(w, module, *inner)
         }
-        HIRTypeKind::Function { params, return_ty } => {
+        HIRTypeKind::Lambda { params, return_ty } => {
             write!(w, "fn(")?;
             for (i, p) in params.iter().enumerate() {
                 if i > 0 {

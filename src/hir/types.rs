@@ -32,7 +32,7 @@ pub enum HIRTypeKind {
     Primitive(Prim),
     Path(Vec<String>),
     Pointer(TypeNodeId),
-    Function {
+    Lambda {
         params: Vec<TypeNodeId>,
         return_ty: TypeNodeId,
     },
