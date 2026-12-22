@@ -267,6 +267,60 @@ impl TypeChecker {
                     }
                 }
             }
+            HIRExprKind::If {
+                condition,
+                if_body,
+                else_body,
+            } => {
+                let bool_ty = self.intern(Type::Bool);
+                let cond_ty = self.check_expr(module, resolver, *condition, Some(bool_ty));
+                if !self.is_compatible(bool_ty, cond_ty) {
+                    let cond_ty_name = self.type_name(cond_ty);
+                    let msg = format!("Expected 'bool' but got '{}'", cond_ty_name);
+                    let hint = Some(
+                        "An if expression's condition must always be of type 'bool'".to_string(),
+                    );
+                    self.report_error(msg, hint, Some(module.exprs[condition.0].span.clone()));
+                }
+
+                let if_hint = if else_body.is_some() {
+                    expected_type
+                } else {
+                    None
+                };
+
+                let if_body_ty = self.check_expr(module, resolver, *if_body, if_hint);
+                match else_body {
+                    Some(else_body) => {
+                        let ty_hint = expected_type.or(Some(if_body_ty));
+                        let else_ty = self.check_expr(module, resolver, *else_body, ty_hint);
+
+                        if !self.is_compatible(if_body_ty, else_ty) {
+                            let (l, r) = (self.type_name(if_body_ty), self.type_name(else_ty));
+                            let msg = format!(
+                                "if path evaluates to type '{}' and else path evaluates to type '{}'",
+                                l, r
+                            );
+                            let hint = Some(
+                                "The if and else paths of an if expression must have the same type"
+                                    .to_string(),
+                            );
+                            self.report_error(
+                                msg,
+                                hint,
+                                Some(module.exprs[else_body.0].span.clone()),
+                            );
+                        }
+
+                        if self.is_error(if_body_ty) {
+                            else_ty
+                        } else {
+                            if_body_ty
+                        }
+                    }
+                    None => self.intern(Type::U0),
+                }
+            }
             _ => todo!("Support more expressions"),
         };
 
