@@ -87,6 +87,7 @@ impl TypeChecker {
             HIRExprKind::Lambda { params, ret, body } => {
                 let (fn_ty, ret_ty) = self.lambda_signature(module, params, ret);
 
+                self.return_type_stack.push(ret_ty);
                 let body_id = self.check_expr(module, resolver, *body, Some(ret_ty));
                 if !self.is_compatible(ret_ty, body_id) {
                     let ret_name = self.type_name(ret_ty);
@@ -95,8 +96,9 @@ impl TypeChecker {
                         "Lambda was annotated with return type of '{}' but got a return type of '{}'",
                         ret_name, body_ret_name
                     );
-                    self.report_error(msg, None, Some(expr.span.clone()));
+                    self.report_error(msg, None, Some(module.exprs[body.0].span.clone()));
                 }
+                self.return_type_stack.pop();
 
                 fn_ty
             }
@@ -339,6 +341,38 @@ impl TypeChecker {
 
                 let _ = self.check_expr(module, resolver, *body, None);
                 self.intern(Type::U0)
+            }
+            HIRExprKind::Return(inner) => {
+                let current = self.return_type_stack.last().copied();
+                match current {
+                    Some(ret_t) => match inner {
+                        Some(inexp) => {
+                            let expr_ty = self.check_expr(module, resolver, *inexp, Some(ret_t));
+                            if !self.is_compatible(ret_t, expr_ty) {
+                                let (e, a) = (self.type_name(ret_t), self.type_name(expr_ty));
+                                self.type_mismatch_error(
+                                    e,
+                                    a,
+                                    None,
+                                    Some(module.exprs[inexp.0].span.clone()),
+                                );
+                            }
+                        }
+                        None => {
+                            let u0_ty = self.intern(Type::U0);
+                            if !self.is_compatible(u0_ty, ret_t) {
+                                let e = self.type_name(ret_t);
+                                let msg =
+                                    format!("this lambda returns '{}' but return has no value", e);
+                                let hint = Some("Please give return a value, or change the return type annotation to 'u0'".to_string());
+                                self.report_error(msg, hint, Some(expr.span.clone()));
+                            }
+                        }
+                    },
+                    None => (), //Ignore for now
+                }
+
+                self.intern(Type::Noreturn)
             }
             HIRExprKind::Break | HIRExprKind::Continue => self.intern(Type::Noreturn),
             _ => todo!("Support more expressions"),

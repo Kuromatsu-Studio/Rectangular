@@ -13,6 +13,7 @@ pub struct TypeChecker {
     pub types: Vec<Type>,
     pub mapped_types: HashMap<Type, TypeId>,
     pub expr_types: Vec<Option<TypeId>>,
+    pub return_type_stack: Vec<TypeId>,
     corrupted: bool,
 }
 
@@ -23,6 +24,7 @@ impl TypeChecker {
             in_progress: Vec::new(),
             expr_types: Vec::new(),
             types: Vec::new(),
+            return_type_stack: Vec::new(),
             mapped_types: HashMap::new(),
             corrupted: false,
         }
