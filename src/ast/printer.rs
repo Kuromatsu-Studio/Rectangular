@@ -116,6 +116,7 @@ impl fmt::Display for ASTType {
             ASTTypeKind::Bool => write!(f, "bool"),
             ASTTypeKind::U0 => write!(f, "u0"),
             ASTTypeKind::Type => write!(f, "type"),
+            ASTTypeKind::Noreturn => write!(f, "noreturn"),
             ASTTypeKind::Pointer(inner) => write!(f, "*{}", inner),
             ASTTypeKind::Array(ty, elem_count) => write!(f, "[{}; {}]", ty, elem_count),
             ASTTypeKind::FunctionPtr {

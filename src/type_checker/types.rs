@@ -21,6 +21,7 @@ pub enum Type {
     C16,
     C32,
     TYPE,
+    Noreturn,
     Pointer(TypeId),
     Lambda { params: Vec<TypeId>, ret: TypeId },
     Error,

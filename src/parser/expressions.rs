@@ -336,6 +336,7 @@ impl Parser {
             | TType::BoolKey
             | TType::TypeKey
             | TType::U0Key
+            | TType::NoreturnKey
             | TType::Asterisk => self.parse_type_expr(),
             TType::DoubleAmpersand => {
                 self.report(

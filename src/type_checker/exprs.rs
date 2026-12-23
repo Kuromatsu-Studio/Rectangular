@@ -67,7 +67,11 @@ impl TypeChecker {
                             let span = Some(module.exprs[i.0].span.clone());
                             let expected_name = self.type_name(a);
                             let actual_name = self.type_name(t);
-                            self.type_mismatch_error(expected_name, actual_name, span);
+                            let hint = Some(format!(
+                                "The annotated type '{}' doesnt match the initializer type '{}' try casting or changing the type annotation on the let expression",
+                                expected_name, actual_name
+                            ));
+                            self.type_mismatch_error(expected_name, actual_name, hint, span);
                         }
                         a
                     }
@@ -321,6 +325,22 @@ impl TypeChecker {
                     None => self.intern(Type::U0),
                 }
             }
+            HIRExprKind::While { condition, body } => {
+                let bool_ty = self.intern(Type::Bool);
+                let cond_ty = self.check_expr(module, resolver, *condition, Some(bool_ty));
+                if !self.is_compatible(bool_ty, cond_ty) {
+                    let cond_ty_name = self.type_name(cond_ty);
+                    let msg = format!("Expected 'bool' but got '{}'", cond_ty_name);
+                    let hint = Some(
+                        "A while expression's condition must always be of type 'bool'".to_string(),
+                    );
+                    self.report_error(msg, hint, Some(module.exprs[condition.0].span.clone()));
+                }
+
+                let _ = self.check_expr(module, resolver, *body, None);
+                self.intern(Type::U0)
+            }
+            HIRExprKind::Break | HIRExprKind::Continue => self.intern(Type::Noreturn),
             _ => todo!("Support more expressions"),
         };
 

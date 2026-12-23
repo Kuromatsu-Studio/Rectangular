@@ -32,6 +32,7 @@ impl fmt::Display for Prim {
             Prim::Bool => write!(f, "bool"),
             Prim::U0 => write!(f, "u0"),
             Prim::Type => write!(f, "type"),
+            Prim::Noreturn => write!(f, "noreturn"),
             Prim::Error => write!(f, "<?>"),
         }
     }

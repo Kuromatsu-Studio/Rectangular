@@ -49,11 +49,15 @@ impl TypeChecker {
     }
 
     pub fn is_compatible(&self, a: TypeId, b: TypeId) -> bool {
-        a == b || self.is_error(a) || self.is_error(b)
+        a == b || self.is_error(a) || self.is_error(b) || self.is_noreturn(a) || self.is_noreturn(b)
     }
 
     pub fn is_error(&self, id: TypeId) -> bool {
         matches!(self.types[id.0], Type::Error)
+    }
+
+    pub fn is_noreturn(&self, id: TypeId) -> bool {
+        matches!(self.types[id.0], Type::Noreturn)
     }
 
     pub fn is_numeric(&self, id: TypeId) -> bool {
@@ -105,10 +109,14 @@ impl TypeChecker {
         &mut self,
         expected_type: String,
         actual_type: String,
+        hint: Option<String>,
         span: Option<Span>,
     ) {
-        let msg = format!("'{}' does not match '{}'", expected_type, actual_type);
-        self.report_error(msg, None, span);
+        let msg = format!(
+            "Expected type '{}' but got '{}'",
+            expected_type, actual_type
+        );
+        self.report_error(msg, hint, span);
     }
 
     pub fn type_name(&self, id: TypeId) -> String {
@@ -131,6 +139,7 @@ impl TypeChecker {
             Type::C16 => "c16".to_string(),
             Type::C32 => "c32".to_string(),
             Type::TYPE => "type".to_string(),
+            Type::Noreturn => "noreturn".to_string(),
             Type::Pointer(inner) => {
                 format!("*{}", self.type_name(*inner))
             }

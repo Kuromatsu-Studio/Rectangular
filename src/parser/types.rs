@@ -66,7 +66,8 @@ impl Parser {
             | TType::C32Key
             | TType::BoolKey
             | TType::TypeKey
-            | TType::U0Key => {
+            | TType::U0Key
+            | TType::NoreturnKey => {
                 self.advance();
                 Some(ASTType::basic(&ty_token))
             }

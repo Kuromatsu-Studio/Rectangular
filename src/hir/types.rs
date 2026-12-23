@@ -24,6 +24,7 @@ pub enum Prim {
     C32,
     Bool,
     Type,
+    Noreturn,
     Error,
 }
 
@@ -74,6 +75,7 @@ impl Prim {
             ASTTypeKind::Bool => Prim::Bool,
             ASTTypeKind::U0 => Prim::U0,
             ASTTypeKind::Type => Prim::Type,
+            ASTTypeKind::Noreturn => Prim::Noreturn,
             _ => Prim::Error,
         }
     }

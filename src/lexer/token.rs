@@ -101,6 +101,7 @@ pub enum TType {
     C16Key,
     C32Key,
     BoolKey,
+    NoreturnKey,
     TypeKey,
 
     ///EOF

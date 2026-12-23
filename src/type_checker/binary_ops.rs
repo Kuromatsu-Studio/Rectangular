@@ -1,5 +1,9 @@
 use crate::{
-    ast::BinaryOp, diagnostics::Span, hir::{ExprId, HIRExprKind, HIRExprLiteral, HIRModule}, resolver::Resolver, type_checker::{
+    ast::BinaryOp,
+    diagnostics::Span,
+    hir::{ExprId, HIRExprKind, HIRExprLiteral, HIRModule},
+    resolver::Resolver,
+    type_checker::{
         core::TypeChecker,
         types::{Type, TypeId},
     },
@@ -97,7 +101,7 @@ impl TypeChecker {
         if !self.is_compatible(lhs, rhs) {
             let expected_name = self.type_name(lhs);
             let actual_name = self.type_name(rhs);
-            self.type_mismatch_error(expected_name, actual_name, span);
+            self.type_mismatch_error(expected_name, actual_name, None, span);
             return self.intern(Type::U0);
         }
 
@@ -242,7 +246,7 @@ impl TypeChecker {
         }
         if !self.is_compatible(lhs, rhs) {
             let (l, r) = (self.type_name(lhs), self.type_name(rhs));
-            self.type_mismatch_error(l, r, span);
+            self.type_mismatch_error(l, r, None, span);
             return None;
         }
         Some(lhs)

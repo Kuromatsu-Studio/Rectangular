@@ -53,6 +53,7 @@ impl TypeChecker {
             Prim::C16 => Type::C16,
             Prim::C32 => Type::C32,
             Prim::Type => Type::TYPE,
+            Prim::Noreturn => Type::Noreturn,
             Prim::Error => Type::Error,
         }
     }

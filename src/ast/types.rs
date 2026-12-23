@@ -38,6 +38,7 @@ pub enum ASTTypeKind {
     //[i32; 8]
     Array(Box<ASTType>, Box<ASTExpr>),
     Type,
+    Noreturn,
     None,
 }
 
@@ -98,6 +99,7 @@ impl ASTType {
             TType::C32Key => ASTTypeKind::C32,
             TType::TypeKey => ASTTypeKind::Type,
             TType::U0Key => ASTTypeKind::U0,
+            TType::NoreturnKey => ASTTypeKind::Noreturn,
             _ => ASTTypeKind::None,
         };
 

@@ -40,7 +40,8 @@ impl HIRLowering {
             | ASTTypeKind::C32
             | ASTTypeKind::Bool
             | ASTTypeKind::U0
-            | ASTTypeKind::Type => {
+            | ASTTypeKind::Type
+            | ASTTypeKind::Noreturn => {
                 let primitive = Prim::new(ty.kind);
                 HIRTypeKind::Primitive(primitive)
             }
