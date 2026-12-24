@@ -378,6 +378,22 @@ impl TypeChecker {
                 self.intern(Type::Noreturn)
             }
             HIRExprKind::Break | HIRExprKind::Continue => self.intern(Type::Noreturn),
+            HIRExprKind::Defer(inner) => {
+                let inner_ty = self.check_expr(module, resolver, *inner, expected_type);
+                let u0_ty = self.intern(Type::U0);
+                if !self.is_compatible(u0_ty, inner_ty) {
+                    let u0_name = self.type_name(u0_ty);
+                    let inner_name = self.type_name(inner_ty);
+                    let hint= Some("The nested expressions for a defer must always be of type 'u0' try wrapping the expression in a block that discards the value or use an expression of type 'u0'".to_string());
+                    self.type_mismatch_error(
+                        u0_name,
+                        inner_name,
+                        hint,
+                        Some(module.exprs[inner.0].span.clone()),
+                    );
+                }
+                self.intern(Type::U0)
+            }
             _ => todo!("Support more expressions"),
         };
 

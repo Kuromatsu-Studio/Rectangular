@@ -405,9 +405,13 @@ impl Parser {
 
     fn parse_grouped(&mut self) -> Option<ASTExpr> {
         self.expect_token(TType::Lparen)?;
-        let inner_expr = self.parse_expr(Precedence::Lowest)?;
-        self.expect_token(TType::Rparen)?;
-        Some(inner_expr)
+        if self.current_token()?.token_type == TType::Rparen {
+            None
+        } else {
+            let inner_expr = self.parse_expr(Precedence::Lowest)?;
+            self.expect_token(TType::Rparen)?;
+            Some(inner_expr)
+        }
     }
 
     fn parse_unary(&mut self) -> Option<ASTExpr> {
