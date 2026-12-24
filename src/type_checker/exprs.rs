@@ -298,7 +298,9 @@ impl TypeChecker {
                 let if_body_ty = self.check_expr(module, resolver, *if_body, if_hint);
                 match else_body {
                     Some(else_body) => {
-                        let ty_hint = expected_type.or(Some(if_body_ty));
+                        let usable = !self.is_error(if_body_ty) && !self.is_noreturn(if_body_ty);
+                        let ty_hint =
+                            expected_type.or(if usable { Some(if_body_ty) } else { None });
                         let else_ty = self.check_expr(module, resolver, *else_body, ty_hint);
 
                         if !self.is_compatible(if_body_ty, else_ty) {
@@ -318,12 +320,13 @@ impl TypeChecker {
                             );
                         }
 
-                        if self.is_error(if_body_ty) {
+                        if self.is_error(if_body_ty) || self.is_noreturn(if_body_ty) {
                             else_ty
                         } else {
                             if_body_ty
                         }
                     }
+
                     None => self.intern(Type::U0),
                 }
             }
