@@ -1,0 +1,114 @@
+use crate::{
+    diagnostics::Span,
+    hir::{ExprId, HIRExprKind, HIRExprLiteral, HIRModule},
+    resolver::{DefId, DefKind, Resolver},
+    type_checker::{TypeChecker, types::TypeId},
+};
+
+#[derive(Clone)]
+struct ComptimeInt(i128);
+
+#[derive(Clone)]
+pub enum Value {
+    Int { value: ComptimeInt, ty: TypeId },
+    Type(TypeId),
+}
+
+#[derive(Clone)]
+pub enum EvalState {
+    InProgress,
+    Done(Value),
+}
+
+impl TypeChecker {
+    fn eval(&mut self, module: &HIRModule, resolver: &Resolver, expr_id: ExprId) -> Option<Value> {
+        let expr = &module.exprs[expr_id.0];
+        let expr_ty = match self.expr_types[expr_id.0] {
+            Some(ty) => ty,
+            None => self.check_expr(module, resolver, expr_id, None),
+        };
+
+        match &expr.kind {
+            HIRExprKind::Literal(lit) => {
+                let val = self.int_lit_value(lit, expr.span.clone())?;
+                Some(Value::Int {
+                    value: val,
+                    ty: expr_ty,
+                })
+            }
+            HIRExprKind::TypeValue(ty) => {
+                Some(Value::Type(self.check_type_node(resolver, module, *ty)))
+            }
+            HIRExprKind::Identifier(_) => {
+                let def_id = resolver.refs[expr_id.0]?;
+                self.eval_def(&def_id, module, resolver)
+            }
+            _ => None,
+        }
+    }
+
+    pub fn eval_def(
+        &mut self,
+        def_id: &DefId,
+        module: &HIRModule,
+        resolver: &Resolver,
+    ) -> Option<Value> {
+        match self.def_values.get(def_id) {
+            Some(e) => match e {
+                EvalState::Done(v) => Some(v.clone()),
+                EvalState::InProgress => {
+                    self.report_error("This definition depends on itself".to_string(), None, None);
+                    None
+                }
+            },
+            None => {
+                let DefKind::Let { id } = resolver.definitions[def_id.0].kind else {
+                    return None;
+                };
+                let HIRExprKind::Let {
+                    init: Some(init), ..
+                } = module.exprs[id.0].kind
+                else {
+                    return None;
+                };
+
+                self.def_values.insert(*def_id, EvalState::InProgress);
+                match self.eval(module, resolver, init) {
+                    Some(v) => {
+                        self.def_values.insert(*def_id, EvalState::Done(v.clone()));
+                        Some(v)
+                    }
+                    None => {
+                        self.def_values.remove(def_id);
+                        None
+                    }
+                }
+            }
+        }
+    }
+
+    fn int_lit_value(&mut self, lit: &HIRExprLiteral, span: Span) -> Option<ComptimeInt> {
+        let val = match lit {
+            HIRExprLiteral::INT(v) => *v as i128,
+            HIRExprLiteral::I8(v) => i128::from(*v),
+            HIRExprLiteral::U8(v) => i128::from(*v),
+            HIRExprLiteral::I16(v) => i128::from(*v),
+            HIRExprLiteral::U16(v) => i128::from(*v),
+            HIRExprLiteral::I32(v) => i128::from(*v),
+            HIRExprLiteral::U32(v) => i128::from(*v),
+            HIRExprLiteral::I64(v) => i128::from(*v),
+            HIRExprLiteral::U64(v) => i128::from(*v),
+            HIRExprLiteral::ISIZE(v) => *v as i128,
+            HIRExprLiteral::USIZE(v) => *v as i128,
+            _ => {
+                self.report_error(
+                    "Can't evaluate this at compile time yet".to_string(),
+                    None,
+                    Some(span),
+                );
+                return None;
+            }
+        };
+        Some(ComptimeInt(val))
+    }
+}

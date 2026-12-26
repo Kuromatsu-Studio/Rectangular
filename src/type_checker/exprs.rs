@@ -3,7 +3,7 @@ use crate::{
     hir::{ExprId, HIRExprKind, HIRExprLiteral, HIRModule, HIRParam, TypeNodeId},
     resolver::{DefKind, Resolver},
     type_checker::{
-        core::TypeChecker,
+        TypeChecker,
         types::{Type, TypeId},
     },
 };
@@ -120,6 +120,12 @@ impl TypeChecker {
                         .and_then(|def_id| self.type_of_def(module, resolver, def_id)),
                     None => expected_type,
                 };
+
+                if let Some(t) = ty {
+                    if matches!(self.lookup(t), Type::Error) {
+                        return t;
+                    }
+                }
 
                 let Some((ty, Type::Struct(struct_id))) = ty.map(|t| (t, self.lookup(t))) else {
                     self.report_error(

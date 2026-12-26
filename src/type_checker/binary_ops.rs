@@ -4,7 +4,7 @@ use crate::{
     hir::{ExprId, HIRExprKind, HIRExprLiteral, HIRModule},
     resolver::Resolver,
     type_checker::{
-        core::TypeChecker,
+        TypeChecker,
         types::{Type, TypeId},
     },
 };

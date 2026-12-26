@@ -18,7 +18,7 @@ fn attr_head<'a>(module: &'a HIRModule, mut id: ExprId) -> Option<&'a str> {
     }
 }
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, Hash, PartialEq, Eq)]
 pub struct DefId(pub usize);
 
 #[derive(Clone, Copy, Debug)]

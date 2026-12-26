@@ -1,6 +1,5 @@
 use rectangular::{
-    diagnostics::Diagnostics, hir::HIRLowering, lexer::Lexer, parser::Parser, resolver::Resolver,
-    type_checker::core::TypeChecker,
+    diagnostics::Diagnostics, hir::HIRLowering, lexer::Lexer, parser::Parser, resolver::Resolver, type_checker::TypeChecker,
 };
 use std::{cell::RefCell, env, fs, rc::Rc};
 
@@ -78,13 +77,6 @@ fn main() -> Result<(), std::io::Error> {
         diagnostics.borrow().dump();
         std::process::exit(1);
     }
-    println!("Types:  {:?}", type_checker.types);
-    println!("Expr types: {:?}", type_checker.expr_types);
-    for ty in type_checker.types {
-        println!("Type:  {:?}", ty);
-    }
-
-    println!("{:?}", type_checker.mapped_types);
 
     Ok(())
 }
