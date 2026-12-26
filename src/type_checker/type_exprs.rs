@@ -1,6 +1,6 @@
 use crate::{
-    hir::{HIRExprKind, HIRModule, HIRTypeKind, Prim, TypeNodeId},
-    resolver::{DefKind, Resolver},
+    hir::{HIRModule, HIRTypeKind, Prim, TypeNodeId},
+    resolver::Resolver,
     type_checker::{
         core::TypeChecker,
         types::{Type, TypeId},
@@ -34,31 +34,13 @@ impl TypeChecker {
                 })
             }
             HIRTypeKind::Path(_) => {
-                let Some(def_id) = resolver.type_refs[type_node_id.0] else {
-                    return self.intern(Type::Error);
-                };
-
-                match resolver.definitions[def_id.0].kind {
-                    DefKind::Let { id } => {
-                        self.check_expr(module, resolver, id, None);
-
-                        let expr = &module.exprs[id.0];
-                        match expr.kind {
-                            HIRExprKind::Let { init, .. } => {
-                                let struct_id = match init {
-                                    Some(init) => match self.mapped_structs.get(&init) {
-                                        Some(i) => *i,
-                                        None => {self.report_ice("The expression checker should have provided an id for the struct here".to_string(), Some(expr.span.clone())); todo!("Handle")},
-                                    },
-                                    None => todo!("Handle some crap here too"),
-                                };
-                                self.intern(Type::Struct(struct_id))
-                            }
-                            _ => todo!("Add the relevant error"),
-                        }
-                    }
-                    _ => {
-                        todo!("Handle other type namers")
+                let found = resolver.type_refs[type_node_id.0]
+                    .and_then(|def_id| self.struct_of_def(module, resolver, def_id));
+                match found {
+                    Some(ty) => ty,
+                    None => {
+                        self.report_error("This is not a type".to_string(), None, None);
+                        self.intern(Type::Error)
                     }
                 }
             }

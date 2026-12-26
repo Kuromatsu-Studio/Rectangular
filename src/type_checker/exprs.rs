@@ -1,7 +1,7 @@
 use crate::{
     ast::UnaryOp,
     hir::{ExprId, HIRExprKind, HIRExprLiteral, HIRModule, HIRParam, TypeNodeId},
-    resolver::{DefKind, Resolver},
+    resolver::{DefId, DefKind, Resolver},
     type_checker::{
         core::TypeChecker,
         types::{StructId, StructInfo, Type, TypeId},
@@ -37,6 +37,7 @@ impl TypeChecker {
         let ty_id = match &expr.kind {
             HIRExprKind::Literal(lit) => self.expr_lit_type_id(lit, expected_type),
             HIRExprKind::Let {
+                name,
                 ty: annotation,
                 init,
                 ..
@@ -61,6 +62,17 @@ impl TypeChecker {
                         self.check_expr(module, resolver, init_id, annotated),
                     )
                 });
+
+                match init {
+                    Some(init) => {
+                        if let Some(&sid) = self.mapped_structs.get(init) {
+                            self.struct_infos[sid.0]
+                                .name
+                                .get_or_insert_with(|| name.clone());
+                        }
+                    }
+                    None => (),
+                };
 
                 match (annotated, init_ty) {
                     (Some(a), Some((i, t))) => {
@@ -104,25 +116,78 @@ impl TypeChecker {
                 fn_ty
             }
             HIRExprKind::Struct { members } => {
-                let struct_id = self.next_struct_id();
+                if !self.mapped_structs.contains_key(&expr_id) {
+                    let struct_id = self.next_struct_id();
+                    self.struct_infos.push(StructInfo {
+                        name: None,
+                        members: Vec::new(),
+                    });
+                    self.mapped_structs.insert(expr_id, struct_id);
 
-                let mems: Vec<(String, TypeId)> = members
-                    .iter()
-                    .map(|p| (p.name.clone(), self.check_type_node(resolver, module, p.ty)))
-                    .collect();
-
-                let struct_info = StructInfo { members: mems };
-
-                self.struct_infos.push(struct_info);
-                self.mapped_structs.insert(expr_id, struct_id);
-
+                    let mems: Vec<(String, TypeId)> = members
+                        .iter()
+                        .map(|p| (p.name.clone(), self.check_type_node(resolver, module, p.ty)))
+                        .collect();
+                    self.struct_infos[struct_id.0].members = mems;
+                }
                 self.intern(Type::TYPE)
             }
-            HIRExprKind::Constructor { name, members } => {
-                for member in members {
-                    self.check_expr(module, resolver, member.val, expected_type);
+            HIRExprKind::Constructor { members, name } => {
+                let ty = match name {
+                    Some(name) => resolver.refs[name.0]
+                        .and_then(|def_id| self.struct_of_def(module, resolver, def_id)),
+                    None => expected_type,
+                };
+
+                let Some((ty, Type::Struct(struct_id))) = ty.map(|t| (t, self.lookup(t))) else {
+                    self.report_error(
+                        "Cannot tell which struct this constructs".to_string(),
+                        None,
+                        Some(expr.span.clone()),
+                    );
+                    return self.intern(Type::Error);
+                };
+
+                let info = self.struct_infos[struct_id.0].clone();
+                let mut seen = vec![false; info.members.len()];
+
+                for arg in members.iter() {
+                    let span = arg.span.clone();
+                    let Some(i) = info.members.iter().position(|m| m.0 == arg.name) else {
+                        self.report_error(
+                            format!("No member named '{}'", arg.name),
+                            None,
+                            Some(span),
+                        );
+                        continue;
+                    };
+                    if seen[i] {
+                        self.report_error(
+                            format!("'{}' is given twice", arg.name),
+                            None,
+                            Some(span.clone()),
+                        );
+                    }
+                    seen[i] = true;
+
+                    let want = info.members[i].1;
+                    let got = self.check_expr(module, resolver, arg.val, Some(want));
+                    if !self.is_compatible(want, got) {
+                        let (w, g) = (self.type_name(want), self.type_name(got));
+                        self.type_mismatch_error(w, g, None, Some(span));
+                    }
                 }
-                self.intern(Type::U0) //This is temporary just to shut up the type checker
+
+                for (member, given) in info.members.iter().zip(seen) {
+                    if !given {
+                        self.report_error(
+                            format!("Missing member '{}'", member.0),
+                            None,
+                            Some(expr.span.clone()),
+                        );
+                    }
+                }
+                ty
             }
             HIRExprKind::Block(exprs) => match exprs.split_last() {
                 None => self.intern(Type::U0),
@@ -481,6 +546,33 @@ impl TypeChecker {
         };
         let ty_id = self.intern(ty);
         ty_id
+    }
+
+    pub fn struct_of_def(
+        &mut self,
+        module: &HIRModule,
+        resolver: &Resolver,
+        def_id: DefId,
+    ) -> Option<TypeId> {
+        let DefKind::Let { id } = resolver.definitions[def_id.0].kind else {
+            return None;
+        };
+        let HIRExprKind::Let {
+            init: Some(init), ..
+        } = module.exprs[id.0].kind
+        else {
+            return None;
+        };
+
+        if let HIRExprKind::Struct { .. } = module.exprs[init.0].kind {
+            self.check_expr(module, resolver, init, None);
+            let struct_id = *self.mapped_structs.get(&init)?;
+            return Some(self.intern(Type::Struct(struct_id)));
+        }
+
+        // alias: let Time = Meters
+        let next = resolver.refs[init.0]?;
+        self.struct_of_def(module, resolver, next)
     }
 
     fn next_struct_id(&mut self) -> StructId {

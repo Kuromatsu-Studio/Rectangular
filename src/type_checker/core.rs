@@ -17,6 +17,7 @@ pub struct TypeChecker {
     pub return_type_stack: Vec<TypeId>,
     pub struct_infos: Vec<StructInfo>,
     pub current_struct_id: usize,
+    pub current_let_name: Option<String>,
     corrupted: bool,
 }
 
@@ -32,6 +33,7 @@ impl TypeChecker {
             mapped_structs: HashMap::new(),
             struct_infos: Vec::new(),
             current_struct_id: 0,
+            current_let_name: None,
             corrupted: false,
         }
     }
@@ -158,9 +160,32 @@ impl TypeChecker {
                 let ret_name = self.type_name(*ret);
                 format!("fn({}): {}", param_names.join(", "), ret_name)
             }
+            Type::Struct(id) => {
+                let struct_info = &self.struct_infos[id.0];
+                match &struct_info.name {
+                    Some(name) => name.clone(),
+                    None => {
+                        let fields: String = struct_info
+                            .members
+                            .iter()
+                            .map(|(field_name, field_ty)| {
+                                format!("{}: {}", field_name, self.type_name(*field_ty))
+                            })
+                            .collect::<Vec<_>>()
+                            .join(", ");
+
+                        let i = id.0;
+
+                        format!("struct#{i}{{{fields}}}")
+                    }
+                }
+            }
             Type::Error => "<error>".to_string(),
-            _ => "".to_string(),
         }
+    }
+
+    pub fn lookup(&self, id: TypeId) -> Type {
+        self.types[id.0].clone()
     }
 
     pub fn report_error(&mut self, msg: String, hint: Option<String>, span: Option<Span>) {

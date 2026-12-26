@@ -4,7 +4,9 @@ pub struct TypeId(pub usize);
 #[derive(Debug, Clone, Copy, Hash, PartialEq, Eq)]
 pub struct StructId(pub usize);
 
+#[derive(Debug, Clone)]
 pub struct StructInfo {
+    pub name: Option<String>,
     pub members: Vec<(String, TypeId)>,
 }
 
