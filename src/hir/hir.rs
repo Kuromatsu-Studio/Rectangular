@@ -1,6 +1,6 @@
 use crate::hir::{attrs::HIRAttr, expr::HIRExpr, types::HIRType};
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy,PartialEq, Eq, Hash)]
 pub struct ExprId(pub usize);
 
 ///This is an id to the actual type node like the node i32

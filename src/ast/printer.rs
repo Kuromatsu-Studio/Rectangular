@@ -342,9 +342,17 @@ impl ASTExpr {
             ASTExprKind::StructConstructor { name, members } => {
                 indent(f, depth)?;
                 if members.is_empty() {
-                    write!(f, "StructConstructor({}) @ {}", name, self.span)
+                    writeln!(f, ". Struct Constructor")?;
+                    if let Some(name) = name {
+                        writeln!(f, "{}", name)?
+                    }
+                    writeln!(f, "@ {}", self.span)
                 } else {
-                    writeln!(f, "Struct Constructor: {} @ {} {{", name, self.span)?;
+                    writeln!(f, ". Struct Constructor")?;
+                    if let Some(name) = name {
+                        writeln!(f, "{}", name)?
+                    }
+                    writeln!(f, "@ {} {{ ", self.span)?;
                     for (i, member) in members.iter().enumerate() {
                         if i > 0 {
                             writeln!(f)?;

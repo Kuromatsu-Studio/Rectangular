@@ -42,7 +42,7 @@ pub enum ASTExprKind {
         members: Vec<ASTParam>,
     },
     StructConstructor {
-        name: Box<ASTExpr>,
+        name: Option<Box<ASTExpr>>,
         members: Vec<ASTConstructorMember>,
     },
     IfExpr {

@@ -2,9 +2,9 @@ use std::collections::HashMap;
 
 use crate::{
     diagnostics::{CompilerError, Diag, Span},
-    hir::HIRModule,
+    hir::{ExprId, HIRModule},
     resolver::Resolver,
-    type_checker::types::{Type, TypeId},
+    type_checker::types::{StructId, StructInfo, Type, TypeId},
 };
 
 pub struct TypeChecker {
@@ -12,8 +12,11 @@ pub struct TypeChecker {
     diagnostics: Diag,
     pub types: Vec<Type>,
     pub mapped_types: HashMap<Type, TypeId>,
+    pub mapped_structs: HashMap<ExprId, StructId>,
     pub expr_types: Vec<Option<TypeId>>,
     pub return_type_stack: Vec<TypeId>,
+    pub struct_infos: Vec<StructInfo>,
+    pub current_struct_id: usize,
     corrupted: bool,
 }
 
@@ -26,6 +29,9 @@ impl TypeChecker {
             types: Vec::new(),
             return_type_stack: Vec::new(),
             mapped_types: HashMap::new(),
+            mapped_structs: HashMap::new(),
+            struct_infos: Vec::new(),
+            current_struct_id: 0,
             corrupted: false,
         }
     }
@@ -153,6 +159,7 @@ impl TypeChecker {
                 format!("fn({}): {}", param_names.join(", "), ret_name)
             }
             Type::Error => "<error>".to_string(),
+            _ => "".to_string(),
         }
     }
 

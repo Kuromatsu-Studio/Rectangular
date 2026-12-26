@@ -378,8 +378,10 @@ fn fmt_expr(w: &mut dyn fmt::Write, module: &HIRModule, id: ExprId, depth: usize
         }
         HIRExprKind::Constructor { name, members } => {
             writeln!(w, "{}Constructor @ {} {{", pad, expr.span)?;
-            write!(w, "{}    Name: ", ind(depth + 1))?;
-            fmt_expr(w, module, *name, depth + 2)?;
+            write!(w, "{} ", ind(depth + 1))?;
+            if let Some(name) = name {
+                fmt_expr(w, module, *name, depth + 2)?;
+            }
             for m in members.iter() {
                 writeln!(w)?;
                 write!(w, "{}    Member {}: ", ind(depth + 1), m.name)?;

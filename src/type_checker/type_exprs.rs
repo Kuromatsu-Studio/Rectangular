@@ -1,5 +1,6 @@
 use crate::{
-    hir::{HIRModule, HIRTypeKind, Prim, TypeNodeId},
+    hir::{HIRExprKind, HIRModule, HIRTypeKind, Prim, TypeNodeId},
+    resolver::{DefKind, Resolver},
     type_checker::{
         core::TypeChecker,
         types::{Type, TypeId},
@@ -7,7 +8,12 @@ use crate::{
 };
 
 impl TypeChecker {
-    pub fn check_type_node(&mut self, module: &HIRModule, type_node_id: TypeNodeId) -> TypeId {
+    pub fn check_type_node(
+        &mut self,
+        resolver: &Resolver,
+        module: &HIRModule,
+        type_node_id: TypeNodeId,
+    ) -> TypeId {
         let ty_node = &module.types[type_node_id.0];
 
         let ty_id = match &ty_node.kind {
@@ -18,14 +24,43 @@ impl TypeChecker {
             HIRTypeKind::Lambda { params, return_ty } => {
                 let param_tys: Vec<TypeId> = params
                     .iter()
-                    .map(|t| self.check_type_node(module, *t))
+                    .map(|t| self.check_type_node(resolver, module, *t))
                     .collect();
 
-                let ret_ty = self.check_type_node(module, *return_ty);
+                let ret_ty = self.check_type_node(resolver, module, *return_ty);
                 self.intern(Type::Lambda {
                     params: param_tys,
                     ret: ret_ty,
                 })
+            }
+            HIRTypeKind::Path(_) => {
+                let Some(def_id) = resolver.type_refs[type_node_id.0] else {
+                    return self.intern(Type::Error);
+                };
+
+                match resolver.definitions[def_id.0].kind {
+                    DefKind::Let { id } => {
+                        self.check_expr(module, resolver, id, None);
+
+                        let expr = &module.exprs[id.0];
+                        match expr.kind {
+                            HIRExprKind::Let { init, .. } => {
+                                let struct_id = match init {
+                                    Some(init) => match self.mapped_structs.get(&init) {
+                                        Some(i) => *i,
+                                        None => {self.report_ice("The expression checker should have provided an id for the struct here".to_string(), Some(expr.span.clone())); todo!("Handle")},
+                                    },
+                                    None => todo!("Handle some crap here too"),
+                                };
+                                self.intern(Type::Struct(struct_id))
+                            }
+                            _ => todo!("Add the relevant error"),
+                        }
+                    }
+                    _ => {
+                        todo!("Handle other type namers")
+                    }
+                }
             }
             _ => todo!("Support other type nodes"),
         };

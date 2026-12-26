@@ -36,7 +36,11 @@ pub fn expr_children(expr: &HIRExpr, out: &mut Vec<ExprId>) {
             out.extend(args.iter());
         }
         HIRExprKind::Constructor { name, members, .. } => {
-            out.push(*name);
+            match name {
+                Some(name) => out.push(*name),
+                None => (),
+            }
+
             out.extend(members.iter().map(|member| member.val));
         }
 

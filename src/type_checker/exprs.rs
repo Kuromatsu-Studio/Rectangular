@@ -4,7 +4,7 @@ use crate::{
     resolver::{DefKind, Resolver},
     type_checker::{
         core::TypeChecker,
-        types::{Type, TypeId},
+        types::{StructId, StructInfo, Type, TypeId},
     },
 };
 
@@ -41,11 +41,12 @@ impl TypeChecker {
                 init,
                 ..
             } => {
-                let annotated = annotation.map(|ty_id| self.check_type_node(module, ty_id));
+                let annotated =
+                    annotation.map(|ty_id| self.check_type_node(resolver, module, ty_id));
                 if let Some(init_id) = init {
                     if let HIRExprKind::Lambda { params, ret, .. } = &module.exprs[init_id.0].kind {
                         if annotated.is_none() {
-                            let (sig, _) = self.lambda_signature(module, params, ret);
+                            let (sig, _) = self.lambda_signature(resolver, module, params, ret);
                             self.expr_types[expr_id.0] = Some(sig);
                         }
                     }
@@ -85,7 +86,7 @@ impl TypeChecker {
                 }
             }
             HIRExprKind::Lambda { params, ret, body } => {
-                let (fn_ty, ret_ty) = self.lambda_signature(module, params, ret);
+                let (fn_ty, ret_ty) = self.lambda_signature(resolver, module, params, ret);
 
                 self.return_type_stack.push(ret_ty);
                 let body_id = self.check_expr(module, resolver, *body, Some(ret_ty));
@@ -101,6 +102,27 @@ impl TypeChecker {
                 self.return_type_stack.pop();
 
                 fn_ty
+            }
+            HIRExprKind::Struct { members } => {
+                let struct_id = self.next_struct_id();
+
+                let mems: Vec<(String, TypeId)> = members
+                    .iter()
+                    .map(|p| (p.name.clone(), self.check_type_node(resolver, module, p.ty)))
+                    .collect();
+
+                let struct_info = StructInfo { members: mems };
+
+                self.struct_infos.push(struct_info);
+                self.mapped_structs.insert(expr_id, struct_id);
+
+                self.intern(Type::TYPE)
+            }
+            HIRExprKind::Constructor { name, members } => {
+                for member in members {
+                    self.check_expr(module, resolver, member.val, expected_type);
+                }
+                self.intern(Type::U0) //This is temporary just to shut up the type checker
             }
             HIRExprKind::Block(exprs) => match exprs.split_last() {
                 None => self.intern(Type::U0),
@@ -189,7 +211,7 @@ impl TypeChecker {
                         match &parent_expr.kind {
                             HIRExprKind::Lambda { params, .. } => {
                                 let param = &params[*index];
-                                self.check_type_node(module, param.ty)
+                                self.check_type_node(resolver, module, param.ty)
                             }
                             _ => {
                                 self.report_ice(
@@ -404,16 +426,17 @@ impl TypeChecker {
 
     fn lambda_signature(
         &mut self,
+        resolver: &Resolver,
         module: &HIRModule,
         params: &[HIRParam],
         ret: &TypeNodeId,
     ) -> (TypeId, TypeId) {
         let param_tys: Vec<TypeId> = params
             .iter()
-            .map(|p| self.check_type_node(module, p.ty))
+            .map(|p| self.check_type_node(resolver, module, p.ty))
             .collect();
 
-        let ret_ty_id = self.check_type_node(module, *ret);
+        let ret_ty_id = self.check_type_node(resolver, module, *ret);
 
         (
             self.intern(Type::Lambda {
@@ -458,5 +481,11 @@ impl TypeChecker {
         };
         let ty_id = self.intern(ty);
         ty_id
+    }
+
+    fn next_struct_id(&mut self) -> StructId {
+        let id = self.current_struct_id;
+        self.current_struct_id += 1;
+        StructId(id)
     }
 }

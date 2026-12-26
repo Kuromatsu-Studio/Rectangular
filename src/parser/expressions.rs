@@ -296,17 +296,8 @@ impl Parser {
             TType::Lparen => self.parse_grouped(),
             TType::Bang | TType::Minus | TType::Tilde => self.parse_unary(),
             TType::At => self.parse_attributed_expr(),
-            TType::Identifier => {
-                let tt = |n| self.peek_nth(n).map(|t| t.token_type.clone());
-                if tt(1) == Some(TType::Lparen)
-                    && tt(2) == Some(TType::Identifier)
-                    && tt(3) == Some(TType::Colon)
-                {
-                    self.parse_struct_constructor()
-                } else {
-                    self.parse_identifier()
-                }
-            }
+            TType::Identifier => self.parse_identifier(),
+            TType::Dot => self.parse_struct_constructor(),
             TType::Lbrace => self.parse_block(),
             TType::Lbracket => {
                 if self.bracket_starts_array_type() {
@@ -577,7 +568,14 @@ impl Parser {
 
     fn parse_struct_constructor(&mut self) -> Option<ASTExpr> {
         let start = self.current_token()?.span.start;
-        let name = self.parse_identifier()?;
+        self.expect_token(TType::Dot)?;
+
+        let name = if self.current_token()?.token_type == TType::Identifier {
+            Some(Box::new(self.parse_identifier()?))
+        } else {
+            None
+        };
+
         self.expect_token(TType::Lparen)?;
 
         let mut members = Vec::new();
@@ -602,10 +600,7 @@ impl Parser {
         let span = Span::new(start, end);
 
         Some(ASTExpr::new(
-            ASTExprKind::StructConstructor {
-                name: Box::new(name),
-                members,
-            },
+            ASTExprKind::StructConstructor { name, members },
             span,
         ))
     }

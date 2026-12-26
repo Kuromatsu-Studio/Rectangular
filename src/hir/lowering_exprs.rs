@@ -227,7 +227,10 @@ impl HIRLowering {
             }
             ASTExprKind::Identifier(ident) => HIRExprKind::Identifier(ident),
             ASTExprKind::StructConstructor { name, members } => {
-                let name = self.lower_expr(*name)?;
+                let name = match name {
+                    Some(name) => Some(self.lower_expr(*name)?),
+                    None => None,
+                };
 
                 let struct_members = members
                     .into_iter()
