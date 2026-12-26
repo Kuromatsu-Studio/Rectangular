@@ -1,12 +1,15 @@
 pub mod binary_ops;
 pub mod eval;
 pub mod exprs;
+pub mod printer;
 pub mod types;
 
 use std::collections::HashMap;
 
 use crate::{
-    diagnostics::{CompilerError, Diag, Span}, hir::{HIRModule, TypeNodeId}, resolver::{DefId, Resolver}, type_checker::{eval::EvalState, types::{StructId, StructInfo, Type, TypeId}},
+    diagnostics::{CompilerError, Diag, Span}, hir::{ExprId, HIRModule, TypeNodeId}, resolver::{DefId, Resolver}, type_checker::{
+        eval::{EvalState, Value}, types::{StructId, StructInfo, Type, TypeId},
+    },
 };
 
 pub struct TypeChecker {
@@ -19,7 +22,8 @@ pub struct TypeChecker {
     return_type_stack: Vec<TypeId>,
     struct_infos: Vec<StructInfo>,
     current_struct_id: usize,
-    def_values: HashMap<DefId,EvalState>,
+    def_values: HashMap<DefId, EvalState>,
+    frame: Vec<(ExprId,Value)>,
     corrupted: bool,
 }
 
@@ -35,6 +39,7 @@ impl TypeChecker {
             mapped_structs: HashMap::new(),
             def_values: HashMap::new(),
             struct_infos: Vec::new(),
+            frame: Vec::new(),
             current_struct_id: 0,
             corrupted: false,
         }
@@ -206,5 +211,31 @@ impl TypeChecker {
 
     pub fn is_corrupted(&self) -> bool {
         self.corrupted
+    }
+
+    pub fn types_slice(&self) -> &[Type] {
+        &self.types
+    }
+
+    pub fn expr_types_slice(&self) -> &[Option<TypeId>] {
+        &self.expr_types
+    }
+
+    pub fn struct_infos_slice(&self) -> &[StructInfo] {
+        &self.struct_infos
+    }
+
+    pub fn mapped_type_id(&self, ty: &Type) -> Option<TypeId> {
+        self.mapped_types.get(ty).copied()
+    }
+
+    pub fn type_name_at(&self, idx: usize) -> String {
+        self.type_name(TypeId(idx))
+    }
+
+    pub fn mapped_struct_node(&self, struct_id: StructId) -> Option<TypeNodeId> {
+        self.mapped_structs
+            .iter()
+            .find_map(|(node_id, sid)| (*sid == struct_id).then_some(*node_id))
     }
 }

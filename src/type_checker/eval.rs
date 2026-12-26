@@ -11,6 +11,7 @@ struct ComptimeInt(i128);
 #[derive(Clone)]
 pub enum Value {
     Int { value: ComptimeInt, ty: TypeId },
+    Lambda(ExprId),
     Type(TypeId),
 }
 
@@ -41,7 +42,64 @@ impl TypeChecker {
             }
             HIRExprKind::Identifier(_) => {
                 let def_id = resolver.refs[expr_id.0]?;
-                self.eval_def(&def_id, module, resolver)
+                match resolver.definitions[def_id.0].kind {
+                    DefKind::Param { lambda, index } => match self.frame.get(index) {
+                        Some((owner, v)) if *owner == lambda => Some(v.clone()),
+                        _ => {
+                            self.report_error(
+                                "This parameter has no compile-time value here".to_string(),
+                                None,
+                                Some(expr.span.clone()),
+                            );
+                            None
+                        }
+                    },
+                    DefKind::Let { .. } => self.eval_def(&def_id, module, resolver),
+                }
+            }
+            HIRExprKind::Lambda { .. } => Some(Value::Lambda(expr_id)),
+            HIRExprKind::Call { callee, args } => {
+                let Value::Lambda(lambda_id) = self.eval(module, resolver, *callee)? else {
+                    let ty = self.expr_types[callee.0].map(|t| self.type_name(t));
+                    self.report_error(
+                        format!(
+                            "Cannot call a value of type '{}'",
+                            ty.unwrap_or("unknown".to_string())
+                        ),
+                        None,
+                        Some(module.exprs[callee.0].span.clone()),
+                    );
+                    return None;
+                };
+
+                let HIRExprKind::Lambda { params, body, .. } = &module.exprs[lambda_id.0].kind
+                else {
+                    self.report_ice(
+                        "Function value doesn't point to a lambda".to_string(),
+                        Some(expr.span.clone()),
+                    );
+                    return None;
+                };
+
+                if args.len() != params.len() {
+                    let msg = format!(
+                        "Expected {} argument(s) but got {}",
+                        params.len(),
+                        args.len()
+                    );
+                    self.report_error(msg, None, Some(expr.span.clone()));
+                    return None;
+                }
+
+                let mut new_frame = Vec::new();
+                for a in args.iter() {
+                    new_frame.push((lambda_id, self.eval(module, resolver, *a)?));
+                }
+
+                let old = std::mem::replace(&mut self.frame, new_frame);
+                let result = self.eval(module, resolver, *body);
+                self.frame = old;
+                result
             }
             _ => None,
         }

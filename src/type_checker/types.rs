@@ -141,7 +141,7 @@ impl TypeChecker {
     ) -> Option<TypeId> {
         match self.eval_def(&def_id, module, resolver)? {
             Value::Type(ty_id) => Some(ty_id),
-            Value::Int { .. } => {
+            _ => {
                 self.report_error("This is not a type".to_string(), None, None);
                 None
             }
