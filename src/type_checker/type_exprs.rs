@@ -1,9 +1,9 @@
 use crate::{
-    hir::{HIRModule, HIRTypeKind, Prim, TypeNodeId},
-    resolver::Resolver,
+    hir::{HIRExprKind, HIRModule, HIRTypeKind, Prim, TypeNodeId},
+    resolver::{DefId, DefKind, Resolver},
     type_checker::{
         core::TypeChecker,
-        types::{Type, TypeId},
+        types::{StructId, StructInfo, Type, TypeId},
     },
 };
 
@@ -33,9 +33,28 @@ impl TypeChecker {
                     ret: ret_ty,
                 })
             }
+            HIRTypeKind::Struct { members } => {
+                if !self.mapped_structs.contains_key(&type_node_id) {
+                    let struct_id = self.next_struct_id();
+                    self.struct_infos.push(StructInfo {
+                        name: None,
+                        members: Vec::new(),
+                    });
+                    self.mapped_structs.insert(type_node_id, struct_id);
+
+                    let mems: Vec<(String, TypeId)> = members
+                        .iter()
+                        .map(|p| (p.name.clone(), self.check_type_node(resolver, module, p.ty)))
+                        .collect();
+                    self.struct_infos[struct_id.0].members = mems;
+                }
+
+                let sid = self.mapped_structs[&type_node_id];
+                self.intern(Type::Struct(sid))
+            }
             HIRTypeKind::Path(_) => {
                 let found = resolver.type_refs[type_node_id.0]
-                    .and_then(|def_id| self.struct_of_def(module, resolver, def_id));
+                    .and_then(|def_id| self.type_of_def(module, resolver, def_id));
                 match found {
                     Some(ty) => ty,
                     None => {
@@ -73,5 +92,36 @@ impl TypeChecker {
             Prim::Noreturn => Type::Noreturn,
             Prim::Error => Type::Error,
         }
+    }
+
+    fn next_struct_id(&mut self) -> StructId {
+        let id = self.current_struct_id;
+        self.current_struct_id += 1;
+        StructId(id)
+    }
+
+    pub fn type_of_def(
+        &mut self,
+        module: &HIRModule,
+        resolver: &Resolver,
+        def_id: DefId,
+    ) -> Option<TypeId> {
+        let DefKind::Let { id } = resolver.definitions[def_id.0].kind else {
+            return None;
+        };
+        let HIRExprKind::Let {
+            init: Some(init), ..
+        } = module.exprs[id.0].kind
+        else {
+            return None;
+        };
+
+        if let HIRExprKind::TypeValue(ty) = module.exprs[init.0].kind {
+            return Some(self.check_type_node(resolver, module, ty));
+        }
+
+        // alias: let Time = Meters
+        let next = resolver.refs[init.0]?;
+        self.type_of_def(module, resolver, next)
     }
 }

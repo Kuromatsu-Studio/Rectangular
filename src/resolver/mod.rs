@@ -60,7 +60,6 @@ pub fn expr_children(expr: &HIRExpr, out: &mut Vec<ExprId>) {
         | HIRExprKind::Identifier(_)
         | HIRExprKind::Lambda { .. }
         | HIRExprKind::LambdaDecl { .. }
-        | HIRExprKind::Struct { .. }
         | HIRExprKind::TypeValue(_)
         | HIRExprKind::Block(_)
         | HIRExprKind::Let { .. }

@@ -277,7 +277,6 @@ impl Parser {
             | TType::True
             | TType::False => self.parse_literal(),
             TType::Let => self.parse_let(),
-            TType::Struct => self.parse_struct_expr(),
             TType::Fn => self.parse_lambda_expr(),
             TType::If => self.parse_if_expr(),
             TType::While => self.parse_while_expr(),
@@ -328,7 +327,8 @@ impl Parser {
             | TType::TypeKey
             | TType::U0Key
             | TType::NoreturnKey
-            | TType::Asterisk => self.parse_type_expr(),
+            | TType::Asterisk
+            | TType::Struct => self.parse_type_expr(),
             TType::DoubleAmpersand => {
                 self.report(
                     "'&&' is the logical-and operator and can't start an expression; \
@@ -526,30 +526,6 @@ impl Parser {
         let span = token.span;
         self.expect_token(TType::Identifier)?;
         Some(ASTExpr::new(ASTExprKind::Identifier(name), span))
-    }
-
-    fn parse_struct_expr(&mut self) -> Option<ASTExpr> {
-        let start = self.current_token()?.span.start;
-        self.expect_token(TType::Struct)?;
-        self.expect_token(TType::Lbrace)?;
-        let mut members = Vec::new();
-        loop {
-            if self.current_token()?.token_type == TType::Rbrace {
-                break;
-            }
-
-            let member = self.parse_param()?;
-            members.push(member);
-            if self.current_token()?.token_type == TType::Comma {
-                self.advance();
-            } else {
-                break;
-            }
-        }
-        self.expect_token(TType::Rbrace)?;
-        let end = self.last_end;
-        let span = Span::new(start, end);
-        Some(ASTExpr::new(ASTExprKind::Struct { members }, span))
     }
 
     fn parse_constructor_member(&mut self) -> Option<ASTConstructorMember> {

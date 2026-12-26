@@ -75,6 +75,7 @@ impl Parser {
             TType::Asterisk => self.parse_pointer_type(),
             TType::Fn => self.parse_lambda_pointer_type(),
             TType::Lbracket => self.parse_array_type(),
+            TType::Struct => self.parse_struct_type(),
             _ => {
                 self.report(format!("expected a type"), Some(span.clone()));
                 None
@@ -168,5 +169,29 @@ impl Parser {
             ASTTypeKind::Array(Box::new(element_type), Box::new(array_size)),
             span,
         ))
+    }
+
+    fn parse_struct_type(&mut self) -> Option<ASTType> {
+        let start = self.current_token()?.span.start;
+        self.expect_token(TType::Struct)?;
+        self.expect_token(TType::Lbrace)?;
+        let mut members = Vec::new();
+        loop {
+            if self.current_token()?.token_type == TType::Rbrace {
+                break;
+            }
+
+            let member = self.parse_param()?;
+            members.push(member);
+            if self.current_token()?.token_type == TType::Comma {
+                self.advance();
+            } else {
+                break;
+            }
+        }
+        self.expect_token(TType::Rbrace)?;
+        let end = self.last_end;
+        let span = Span::new(start, end);
+        Some(ASTType::new(ASTTypeKind::Struct { members }, span))
     }
 }

@@ -78,6 +78,16 @@ impl HIRLowering {
                     length: len_id,
                 }
             }
+            ASTTypeKind::Struct { members } => {
+                let struct_members = members
+                    .into_iter()
+                    .map(|p| self.lower_param(p))
+                    .collect::<Option<Vec<_>>>()?;
+
+                HIRTypeKind::Struct {
+                    members: struct_members,
+                }
+            }
             ASTTypeKind::None => {
                 self.report_ice("Unknown type node".to_string(), Some(span.clone()));
                 HIRTypeKind::Primitive(Prim::Error)

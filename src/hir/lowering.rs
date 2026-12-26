@@ -1,7 +1,7 @@
 use crate::{
-    ast::{ASTExpr, ASTExprKind},
+    ast::{ASTExpr, ASTExprKind, ASTParam},
     diagnostics::{CompilerError, Diag, Span},
-    hir::hir::HIRModule,
+    hir::{HIRParam, hir::HIRModule},
 };
 
 pub struct HIRLowering {
@@ -57,5 +57,18 @@ impl HIRLowering {
         self.diagnostics
             .borrow_mut()
             .report(CompilerError::error(message, span, None));
+    }
+
+    pub fn lower_param(&mut self, param: ASTParam) -> Option<HIRParam> {
+        let param_name = self.get_string(*param.name)?;
+        let attributes = self.attr_ids(param.attributes)?;
+        let param_ty = self.lower_type(*param.ty)?;
+
+        Some(HIRParam {
+            attributes,
+            name: param_name,
+            ty: param_ty,
+            span: param.span,
+        })
     }
 }

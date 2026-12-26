@@ -101,9 +101,7 @@ pub enum HIRExprKind {
         params: Vec<HIRParam>,
         ret: TypeNodeId,
     },
-    Struct {
-        members: Vec<HIRParam>,
-    },
+    
     Constructor {
         name: Option<ExprId>,
         members: Vec<ConstructorMember>,

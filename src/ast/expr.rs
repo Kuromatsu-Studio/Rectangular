@@ -38,9 +38,6 @@ pub enum ASTExprKind {
         ret_ty: ASTType,
         body: Option<Box<ASTExpr>>,
     },
-    Struct {
-        members: Vec<ASTParam>,
-    },
     StructConstructor {
         name: Option<Box<ASTExpr>>,
         members: Vec<ASTConstructorMember>,

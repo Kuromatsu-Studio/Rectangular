@@ -1,5 +1,5 @@
 use crate::{
-    ast::ASTExpr,
+    ast::{ASTExpr, ASTParam},
     diagnostics::Span,
     lexer::{TType, Token},
 };
@@ -37,6 +37,10 @@ pub enum ASTTypeKind {
     },
     //[i32; 8]
     Array(Box<ASTType>, Box<ASTExpr>),
+    //struct{a: u32}
+    Struct {
+        members: Vec<ASTParam>,
+    },
     Type,
     Noreturn,
     None,

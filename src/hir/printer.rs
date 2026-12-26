@@ -117,6 +117,16 @@ fn fmt_type(w: &mut dyn fmt::Write, module: &HIRModule, id: TypeNodeId) -> fmt::
             fmt_expr(w, module, *length, 0)?;
             write!(w, "]")
         }
+        HIRTypeKind::Struct { members } => {
+            write!(w, "struct{{")?;
+            for (i, m) in members.iter().enumerate() {
+                if i > 0 {
+                    write!(w, ", ")?;
+                }
+                fmt_param(w, module, m)?;
+            }
+            write!(w, "}}")
+        }
     }
 }
 
@@ -360,22 +370,7 @@ fn fmt_expr(w: &mut dyn fmt::Write, module: &HIRModule, id: ExprId, depth: usize
             writeln!(w)?;
             write!(w, "{}}}", pad)
         }
-        HIRExprKind::Struct { members } => {
-            if members.is_empty() {
-                write!(w, "{}Struct {{}} @ {}", pad, expr.span)
-            } else {
-                writeln!(w, "{}Struct @ {} {{", pad, expr.span)?;
-                for (i, m) in members.iter().enumerate() {
-                    if i > 0 {
-                        writeln!(w)?;
-                    }
-                    write!(w, "{}    ", ind(depth + 1))?;
-                    fmt_param(w, module, m)?;
-                }
-                writeln!(w)?;
-                write!(w, "{}}}", pad)
-            }
-        }
+
         HIRExprKind::Constructor { name, members } => {
             writeln!(w, "{}Constructor @ {} {{", pad, expr.span)?;
             write!(w, "{} ", ind(depth + 1))?;

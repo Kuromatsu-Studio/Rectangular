@@ -126,14 +126,7 @@ impl Resolver {
                     self.resolve_type(module, *ret);
                     self.pop_scope();
                 }
-                HIRExprKind::Struct { members } => {
-                    for member in members {
-                        for attr in &member.attributes {
-                            self.resolve_attr(module, *attr);
-                        }
-                        self.resolve_type(module, member.ty);
-                    }
-                }
+
                 HIRExprKind::Identifier(name) => {
                     let def = self.lookup(name.as_str());
                     if def.is_none() {
@@ -190,6 +183,14 @@ impl Resolver {
             HIRTypeKind::Array { ty, length } => {
                 self.resolve_type(module, *ty);
                 self.resolve_expr(module, *length);
+            }
+            HIRTypeKind::Struct { members } => {
+                for member in members {
+                    for attr in &member.attributes {
+                        self.resolve_attr(module, *attr);
+                    }
+                    self.resolve_type(module, member.ty);
+                }
             }
         }
     }

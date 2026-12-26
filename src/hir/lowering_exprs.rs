@@ -1,8 +1,8 @@
 use crate::{
-    ast::{ASTConstructorMember, ASTExpr, ASTExprKind, ASTExprLiteral, ASTParam, ASTType},
+    ast::{ASTConstructorMember, ASTExpr, ASTExprKind, ASTExprLiteral, ASTType},
     diagnostics::Span,
     hir::{
-        expr::{ComptimeKind, ConstructorMember, HIRExpr, HIRExprKind, HIRExprLiteral, HIRParam},
+        expr::{ComptimeKind, ConstructorMember, HIRExpr, HIRExprKind, HIRExprLiteral},
         hir::{AttrId, ExprId},
         lowering::HIRLowering,
     },
@@ -215,16 +215,6 @@ impl HIRLowering {
                     index: hir_index,
                 }
             }
-            ASTExprKind::Struct { members } => {
-                let struct_members = members
-                    .into_iter()
-                    .map(|p| self.lower_param(p))
-                    .collect::<Option<Vec<_>>>()?;
-
-                HIRExprKind::Struct {
-                    members: struct_members,
-                }
-            }
             ASTExprKind::Identifier(ident) => HIRExprKind::Identifier(ident),
             ASTExprKind::StructConstructor { name, members } => {
                 let name = match name {
@@ -258,19 +248,6 @@ impl HIRLowering {
             name,
             val,
             span: member.span,
-        })
-    }
-
-    fn lower_param(&mut self, param: ASTParam) -> Option<HIRParam> {
-        let param_name = self.get_string(*param.name)?;
-        let attributes = self.attr_ids(param.attributes)?;
-        let param_ty = self.lower_type(*param.ty)?;
-
-        Some(HIRParam {
-            attributes,
-            name: param_name,
-            ty: param_ty,
-            span: param.span,
         })
     }
 

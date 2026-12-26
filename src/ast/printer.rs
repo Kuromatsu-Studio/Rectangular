@@ -145,6 +145,16 @@ impl fmt::Display for ASTType {
                 }
                 write!(f, ")")
             }
+            ASTTypeKind::Struct { members } => {
+                write!(f, "struct{{")?;
+                for (i, member) in members.iter().enumerate() {
+                    if i > 0 {
+                        write!(f, ", ")?;
+                    }
+                    write!(f, "{}", member)?;
+                }
+                write!(f, "}}")
+            }
         }
     }
 }
@@ -317,25 +327,6 @@ impl ASTExpr {
                     write!(f, "}}")
                 } else {
                     write!(f, ")")
-                }
-            }
-
-            ASTExprKind::Struct { members } => {
-                indent(f, depth)?;
-                if members.is_empty() {
-                    write!(f, "Struct {{}} @ {}", self.span)
-                } else {
-                    writeln!(f, "Struct @ {} {{", self.span)?;
-                    for (i, member) in members.iter().enumerate() {
-                        if i > 0 {
-                            writeln!(f)?;
-                        }
-                        indent(f, depth + 1)?;
-                        write!(f, "{}", member)?;
-                    }
-                    writeln!(f)?;
-                    indent(f, depth)?;
-                    write!(f, "}}")
                 }
             }
 
