@@ -1,8 +1,5 @@
 use crate::{
-    ast::{ASTConstructorMember, ASTExpr, ASTExprKind, ASTParam, BinaryOp, Precedence, UnaryOp},
-    diagnostics::Span,
-    lexer::TType,
-    parser::core::Parser,
+    ast::{ASTConstructorMember, ASTExpr, ASTExprKind, ASTParam, BinaryOp, Precedence, UnaryOp}, diagnostics::Span, lexer::TType, parser::Parser,
 };
 
 impl Parser {

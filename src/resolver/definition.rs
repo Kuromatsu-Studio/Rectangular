@@ -1,11 +1,7 @@
 use crate::{
     hir::{ExprId, HIRExpr, HIRExprKind, HIRModule},
     instrincs::is_reserved,
-    resolver::{
-        Resolver,
-        core::{DefId, DefKind, Definition, ScopeId},
-        expr_children,
-    },
+    resolver::{DefId, DefKind, Definition, Resolver, ScopeId, expr_children},
 };
 
 impl Resolver {
