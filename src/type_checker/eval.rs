@@ -5,10 +5,10 @@ use crate::{
     type_checker::{TypeChecker, types::TypeId},
 };
 
-#[derive(Clone)]
+#[derive(Clone, Hash , PartialEq, Eq)]
 struct ComptimeInt(i128);
 
-#[derive(Clone)]
+#[derive(Clone, Hash, PartialEq, Eq)]
 pub enum Value {
     Int { value: ComptimeInt, ty: TypeId },
     Lambda(ExprId),

@@ -1,7 +1,5 @@
 use crate::{
-    hir::{HIRModule, HIRTypeKind, Prim, TypeNodeId},
-    resolver::{DefId, Resolver},
-    type_checker::{TypeChecker, eval::Value},
+    hir::{HIRModule, HIRTypeKind, Prim, TypeNodeId}, resolver::{DefId, DefKind, Resolver}, type_checker::{TypeChecker, eval::Value},
 };
 
 #[derive(Debug, Clone, Copy, Hash, PartialEq, Eq)]
@@ -70,13 +68,14 @@ impl TypeChecker {
                 })
             }
             HIRTypeKind::Struct { members } => {
-                if !self.mapped_structs.contains_key(&type_node_id) {
+                let key = (type_node_id, self.frame.clone());
+                if !self.mapped_structs.contains_key(&key) {
                     let struct_id = self.next_struct_id();
                     self.struct_infos.push(StructInfo {
                         name: None,
                         members: Vec::new(),
                     });
-                    self.mapped_structs.insert(type_node_id, struct_id);
+                    self.mapped_structs.insert(key.clone(), struct_id);
 
                     let mems: Vec<(String, TypeId)> = members
                         .iter()
@@ -85,7 +84,7 @@ impl TypeChecker {
                     self.struct_infos[struct_id.0].members = mems;
                 }
 
-                let sid = self.mapped_structs[&type_node_id];
+                let sid = self.mapped_structs[&key];
                 self.intern(Type::Struct(sid))
             }
             HIRTypeKind::Path(_) => {
@@ -139,6 +138,12 @@ impl TypeChecker {
         resolver: &Resolver,
         def_id: DefId,
     ) -> Option<TypeId> {
+        if let DefKind::Param { lambda, index } = resolver.definitions[def_id.0].kind {
+            return match self.frame.get(index) {
+                Some((owner, Value::Type(ty))) if *owner == lambda => Some(*ty),
+                _ => None,
+            };
+        }
         match self.eval_def(&def_id, module, resolver)? {
             Value::Type(ty_id) => Some(ty_id),
             _ => {

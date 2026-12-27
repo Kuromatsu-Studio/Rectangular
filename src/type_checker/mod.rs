@@ -7,8 +7,12 @@ pub mod types;
 use std::collections::HashMap;
 
 use crate::{
-    diagnostics::{CompilerError, Diag, Span}, hir::{ExprId, HIRModule, TypeNodeId}, resolver::{DefId, Resolver}, type_checker::{
-        eval::{EvalState, Value}, types::{StructId, StructInfo, Type, TypeId},
+    diagnostics::{CompilerError, Diag, Span},
+    hir::{ExprId, HIRModule, TypeNodeId},
+    resolver::{DefId, Resolver},
+    type_checker::{
+        eval::{EvalState, Value},
+        types::{StructId, StructInfo, Type, TypeId},
     },
 };
 
@@ -17,13 +21,13 @@ pub struct TypeChecker {
     diagnostics: Diag,
     types: Vec<Type>,
     mapped_types: HashMap<Type, TypeId>,
-    mapped_structs: HashMap<TypeNodeId, StructId>,
+    mapped_structs: HashMap<(TypeNodeId, Vec<(ExprId, Value)>), StructId>,
     expr_types: Vec<Option<TypeId>>,
     return_type_stack: Vec<TypeId>,
     struct_infos: Vec<StructInfo>,
     current_struct_id: usize,
     def_values: HashMap<DefId, EvalState>,
-    frame: Vec<(ExprId,Value)>,
+    frame: Vec<(ExprId, Value)>,
     corrupted: bool,
 }
 
@@ -236,6 +240,6 @@ impl TypeChecker {
     pub fn mapped_struct_node(&self, struct_id: StructId) -> Option<TypeNodeId> {
         self.mapped_structs
             .iter()
-            .find_map(|(node_id, sid)| (*sid == struct_id).then_some(*node_id))
+            .find_map(|(key, sid)| (*sid == struct_id).then_some(key.0))
     }
 }

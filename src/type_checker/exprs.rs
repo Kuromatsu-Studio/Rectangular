@@ -65,7 +65,8 @@ impl TypeChecker {
 
                 if let Some(init_id) = init {
                     if let HIRExprKind::TypeValue(ty) = &module.exprs[init_id.0].kind {
-                        if let Some(&sid) = self.mapped_structs.get(ty) {
+                        let key= (*ty, self.frame.clone());
+                        if let Some(&sid) = self.mapped_structs.get(&key) {
                             self.struct_infos[sid.0]
                                 .name
                                 .get_or_insert_with(|| name.clone());
