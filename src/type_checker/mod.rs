@@ -26,7 +26,7 @@ pub struct TypeChecker {
     return_type_stack: Vec<TypeId>,
     struct_infos: Vec<StructInfo>,
     current_struct_id: usize,
-    def_values: HashMap<DefId, EvalState>,
+    def_values: HashMap<(DefId, Vec<(ExprId, Value)>), EvalState>,
     frame: Vec<(ExprId, Value)>,
     corrupted: bool,
 }

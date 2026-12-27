@@ -5,7 +5,7 @@ use crate::{
     type_checker::{TypeChecker, types::TypeId},
 };
 
-#[derive(Clone, Hash , PartialEq, Eq)]
+#[derive(Clone, Hash, PartialEq, Eq)]
 struct ComptimeInt(i128);
 
 #[derive(Clone, Hash, PartialEq, Eq)]
@@ -45,6 +45,7 @@ impl TypeChecker {
                 match resolver.definitions[def_id.0].kind {
                     DefKind::Param { lambda, index } => match self.frame.get(index) {
                         Some((owner, v)) if *owner == lambda => Some(v.clone()),
+                        _ if self.frame.is_empty() => None,
                         _ => {
                             self.report_error(
                                 "This parameter has no compile-time value here".to_string(),
@@ -101,6 +102,10 @@ impl TypeChecker {
                 self.frame = old;
                 result
             }
+            HIRExprKind::Block(exprs) => match exprs.last() {
+                Some(tail) => self.eval(module, resolver, *tail),
+                None => None,
+            },
             _ => None,
         }
     }
@@ -111,7 +116,8 @@ impl TypeChecker {
         module: &HIRModule,
         resolver: &Resolver,
     ) -> Option<Value> {
-        match self.def_values.get(def_id) {
+        let key = (*def_id, self.frame.clone());
+        match self.def_values.get(&key) {
             Some(e) => match e {
                 EvalState::Done(v) => Some(v.clone()),
                 EvalState::InProgress => {
@@ -130,14 +136,15 @@ impl TypeChecker {
                     return None;
                 };
 
-                self.def_values.insert(*def_id, EvalState::InProgress);
+                self.def_values.insert(key.clone(), EvalState::InProgress);
                 match self.eval(module, resolver, init) {
                     Some(v) => {
-                        self.def_values.insert(*def_id, EvalState::Done(v.clone()));
+                        self.def_values
+                            .insert(key.clone(), EvalState::Done(v.clone()));
                         Some(v)
                     }
                     None => {
-                        self.def_values.remove(def_id);
+                        self.def_values.remove(&key);
                         None
                     }
                 }
