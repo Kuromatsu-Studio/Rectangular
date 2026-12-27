@@ -1,6 +1,7 @@
 use crate::{
+    ast::BinaryOp,
     diagnostics::Span,
-    hir::{ExprId, HIRExprKind, HIRExprLiteral, HIRModule},
+    hir::{ExprId, HIRExpr, HIRExprKind, HIRExprLiteral, HIRModule},
     resolver::{DefId, DefKind, Resolver},
     type_checker::{TypeChecker, types::TypeId},
 };
@@ -11,6 +12,7 @@ struct ComptimeInt(i128);
 #[derive(Clone, Hash, PartialEq, Eq)]
 pub enum Value {
     Int { value: ComptimeInt, ty: TypeId },
+    Bool(bool),
     Lambda(ExprId),
     Type(TypeId),
 }
@@ -30,13 +32,27 @@ impl TypeChecker {
         };
 
         match &expr.kind {
-            HIRExprKind::Literal(lit) => {
-                let val = self.int_lit_value(lit, expr.span.clone())?;
-                Some(Value::Int {
-                    value: val,
-                    ty: expr_ty,
-                })
-            }
+            HIRExprKind::Literal(lit) => match lit {
+                HIRExprLiteral::INT(_)
+                | HIRExprLiteral::I8(_)
+                | HIRExprLiteral::U8(_)
+                | HIRExprLiteral::I16(_)
+                | HIRExprLiteral::U16(_)
+                | HIRExprLiteral::I32(_)
+                | HIRExprLiteral::U32(_)
+                | HIRExprLiteral::I64(_)
+                | HIRExprLiteral::U64(_)
+                | HIRExprLiteral::USIZE(_)
+                | HIRExprLiteral::ISIZE(_) => {
+                    let val = self.int_lit_value(lit, expr.span.clone())?;
+                    Some(Value::Int {
+                        value: val,
+                        ty: expr_ty,
+                    })
+                }
+                HIRExprLiteral::Bool(v) => Some(Value::Bool(*v)),
+                _ => None,
+            },
             HIRExprKind::TypeValue(ty) => {
                 Some(Value::Type(self.check_type_node(resolver, module, *ty)))
             }
@@ -106,6 +122,22 @@ impl TypeChecker {
                 Some(tail) => self.eval(module, resolver, *tail),
                 None => None,
             },
+            HIRExprKind::Binary { .. } => self.eval_binary(expr, module, resolver),
+            HIRExprKind::If {
+                condition,
+                if_body,
+                else_body,
+            } => {
+                let Value::Bool(yes) = self.eval(module, resolver, *condition)? else {
+                    return None;
+                };
+
+                if yes {
+                    self.eval(module, resolver, *if_body)
+                } else {
+                    self.eval(module, resolver, (*else_body)?)
+                }
+            }
             _ => None,
         }
     }
@@ -152,6 +184,46 @@ impl TypeChecker {
         }
     }
 
+    fn eval_binary(
+        &mut self,
+        expr: &HIRExpr,
+        module: &HIRModule,
+        resolver: &Resolver,
+    ) -> Option<Value> {
+        let HIRExprKind::Binary { op, lhs, rhs } = &expr.kind else {
+            self.report_ice(
+                "This function only handles binary ops".to_string(),
+                Some(expr.span.clone()),
+            );
+            return None;
+        };
+
+        let l = self.eval(module, resolver, *lhs)?;
+        let r = self.eval(module, resolver, *rhs)?;
+
+        match (op, l, r) {
+            (BinaryOp::Add, Value::Int { value: a, ty }, Value::Int { value: b, .. }) => {
+                Some(Value::Int {
+                    value: ComptimeInt(a.0 + b.0),
+                    ty,
+                })
+            }
+            (BinaryOp::Gt, Value::Int { value: a, .. }, Value::Int { value: b, .. }) => {
+                Some(Value::Bool(a.0 > b.0))
+            }
+            (BinaryOp::Lt, Value::Int { value: a, .. }, Value::Int { value: b, .. }) => {
+                Some(Value::Bool(a.0 < b.0))
+            }
+            (BinaryOp::Gte, Value::Int { value: a, .. }, Value::Int { value: b, .. }) => {
+                Some(Value::Bool(a.0 >= b.0))
+            }
+            (BinaryOp::Lte, Value::Int { value: a, .. }, Value::Int { value: b, .. }) => {
+                Some(Value::Bool(a.0 <= b.0))
+            }
+            _ => None,
+        }
+    }
+
     fn int_lit_value(&mut self, lit: &HIRExprLiteral, span: Span) -> Option<ComptimeInt> {
         let val = match lit {
             HIRExprLiteral::INT(v) => *v as i128,
@@ -166,11 +238,7 @@ impl TypeChecker {
             HIRExprLiteral::ISIZE(v) => *v as i128,
             HIRExprLiteral::USIZE(v) => *v as i128,
             _ => {
-                self.report_error(
-                    "Can't evaluate this at compile time yet".to_string(),
-                    None,
-                    Some(span),
-                );
+                self.report_ice("This isnt an integer literal".to_string(), Some(span));
                 return None;
             }
         };
