@@ -1,5 +1,5 @@
 use crate::{
-    ast::BinaryOp,
+    ast::{BinaryOp, UnaryOp},
     diagnostics::Span,
     hir::{ExprId, HIRExpr, HIRExprKind, HIRExprLiteral, HIRModule},
     resolver::{DefId, DefKind, Resolver},
@@ -113,8 +113,19 @@ impl TypeChecker {
                     new_frame.push((lambda_id, self.eval(module, resolver, *a)?));
                 }
 
+                if self.call_depth >= 100 {
+                    self.report_error(
+                        "Compile-time recursion is too deep".to_string(),
+                        None,
+                        Some(expr.span.clone()),
+                    );
+                    return None;
+                }
                 let old = std::mem::replace(&mut self.frame, new_frame);
+                self.call_depth += 1;
                 let result = self.eval(module, resolver, *body);
+                self.call_depth -= 1;
+
                 self.frame = old;
                 result
             }
@@ -123,6 +134,23 @@ impl TypeChecker {
                 None => None,
             },
             HIRExprKind::Binary { .. } => self.eval_binary(expr, module, resolver),
+            HIRExprKind::Unary { op, operand } => {
+                let val = self.eval(module, resolver, *operand)?;
+                match (op, val) {
+                    (UnaryOp::Neg, Value::Int { value, ty }) => Some(Value::Int {
+                        value: ComptimeInt(-value.0),
+                        ty,
+                    }),
+                    _ => {
+                        self.report_error(
+                            "Unsupported unary operator at comptime".to_string(),
+                            None,
+                            Some(expr.span.clone()),
+                        );
+                        None
+                    }
+                }
+            }
             HIRExprKind::If {
                 condition,
                 if_body,

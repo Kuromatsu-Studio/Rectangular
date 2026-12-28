@@ -28,6 +28,7 @@ pub struct TypeChecker {
     current_struct_id: usize,
     def_values: HashMap<(DefId, Vec<(ExprId, Value)>), EvalState>,
     frame: Vec<(ExprId, Value)>,
+    call_depth: usize,
     corrupted: bool,
 }
 
@@ -45,6 +46,7 @@ impl TypeChecker {
             struct_infos: Vec::new(),
             frame: Vec::new(),
             current_struct_id: 0,
+            call_depth: 0,
             corrupted: false,
         }
     }
