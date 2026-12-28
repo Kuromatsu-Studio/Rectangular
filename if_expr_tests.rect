@@ -1,0 +1,17 @@
+/*let x: u32 = 1;
+let a = if true { x } else { 1 };        // ok, u32 (needs change 1)
+let b: u8 = if true { 1 } else { 2 };    // ok, both become u8
+let c = if true { 1 } else { false };    // mismatch, pointing at 'false'
+let d = if 1 { 1 } else { 2 };           // condition error, result still typed
+*/
+
+let x: u32 = 1;
+let a = if true { x } else { 1 };            // ok, u32
+let b = if true { 1 } else { false };        // one error at 'false'
+let c: u8 = if true { 1 };                   // 1 stays isize; the let reports the U0 mismatch
+let d = if 1 { 1 } else { 2 };               // condition error only
+
+let f = fn(c: bool): bool -> {
+    let x = if c { return false } else { true };
+    x && true
+};

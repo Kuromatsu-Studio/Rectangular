@@ -1,0 +1,9 @@
+let MyVec = fn(T: type) : type -> {
+    let U = T
+    struct{v: U}
+}
+
+let A = MyVec(i32)
+let B = MyVec(u8)
+let a: A = .(v: 8)
+let b: B = .(v: 8)

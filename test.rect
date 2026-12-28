@@ -1,0 +1,18 @@
+//No member test
+/*
+let P = struct{a: i32, b: i32}
+let p: P = .P(a: 1, b: 2, c: 3)
+*/
+
+//Missing member test
+/*
+let P = struct{a: i32, b: i32}
+let p: P = .P(a: 1)
+*/
+
+//Wrong member type test
+/*
+let P = struct{a: i32, b: i32}
+let p: P = .P(a: 1, b: struct{})
+let p1= .P(b: 2, a: 1)
+*/

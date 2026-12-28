@@ -1,0 +1,4 @@
+let a = fn(): u0 -> {defer {}}
+let b = fn(p: usize): u0 -> {defer b(p)}
+let c = fn(): u0 -> {defer 1}
+//let d = fn(): u0 -> {defer undefined_name}

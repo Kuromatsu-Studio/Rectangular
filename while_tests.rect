@@ -1,0 +1,3 @@
+let a = fn(): u0 -> { while true { } };          // ok
+let b = fn(n: usize): u0 -> { while n { } };     // error: expected 'bool', found 'usize'
+let c = fn(): u0 -> { while false { return; } }; // ok, the body is noreturn

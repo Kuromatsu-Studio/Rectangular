@@ -1,0 +1,5 @@
+let F = fn(n: u8) : type -> {
+    if n + 100 > 250 { i64 } else { i32 }
+}
+let A = F(200)
+let a: A = 1

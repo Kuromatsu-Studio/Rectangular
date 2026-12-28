@@ -1,0 +1,5 @@
+let Count = fn(n: i32) : type -> {
+    if n > 0 { Count(n + -1) } else { i64 }
+}
+let A = Count(5)
+let a: A = 1

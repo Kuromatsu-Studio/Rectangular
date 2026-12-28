@@ -1,0 +1,5 @@
+let Pick = fn(n: i32) : type -> {
+    if n > 4 { i64 } else { i32 }
+}
+let A = Pick(1)
+let a: A = 1

@@ -1,0 +1,5 @@
+let a = fn(): usize -> { return 5; };                      // ok
+let b = fn(c: bool): bool -> if c { true } else { return false };   // ok
+let c = fn(): u0 -> { return; };                           // ok
+let d = fn(): usize -> { return; };                        // 'return' has no value
+let e = fn(): usize -> { return true; };                   // mismatch at 'true'

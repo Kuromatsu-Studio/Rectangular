@@ -1,0 +1,2 @@
+let id = fn(T: type, x: T) : T -> x
+let a: i32 = id(i32, struct{})
