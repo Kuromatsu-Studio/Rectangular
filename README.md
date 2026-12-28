@@ -11,7 +11,5 @@ id(i32)
 ```
 
 The type checker is silent on this, so it will be fixed later
-```
 
-
-PS: All the files that are in *.rect are from my random tests you can properly integrate them into the test frame work if you want but they are good examples of the behaviors of the type_checker
+PS: All the files that are in *.rect  are from my random tests you can properly integrate them into the test frame work if you want but they are good examples of the behaviors of the type_checker
