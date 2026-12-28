@@ -1,5 +1,7 @@
 use crate::{
-    hir::{HIRModule, HIRTypeKind, Prim, TypeNodeId}, resolver::{DefId, DefKind, Resolver}, type_checker::{TypeChecker, eval::Value},
+    hir::{HIRModule, HIRTypeKind, Prim, TypeNodeId},
+    resolver::{DefId, DefKind, Resolver},
+    type_checker::{TypeChecker, eval::Value},
 };
 
 #[derive(Debug, Clone, Copy, Hash, PartialEq, Eq)]
@@ -149,6 +151,56 @@ impl TypeChecker {
             _ => {
                 self.report_error("This is not a type".to_string(), None, None);
                 None
+            }
+        }
+    }
+
+    pub fn max_of_type(&mut self, ty: TypeId) -> i128 {
+        let ty_ = self.types[ty.0].clone();
+        let ty_name = self.type_name(ty);
+
+        match ty_ {
+            Type::U8 => i128::from(u8::MAX),
+            Type::I8 => i128::from(i8::MAX),
+            Type::U16 => i128::from(i16::MAX),
+            Type::I16 => i128::from(i16::MAX),
+            Type::U32 => i128::from(u32::MAX),
+            Type::I32 => i128::from(i32::MAX),
+            Type::U64 => i128::from(u64::MAX),
+            Type::I64 => i128::from(i64::MAX),
+            Type::ISIZE => isize::MAX as i128,
+            Type::USIZE => usize::MAX as i128,
+            _ => {
+                self.report_ice(
+                    format!("Cannot deduce the max value of the type '{}'", ty_name),
+                    None,
+                );
+                0
+            }
+        }
+    }
+
+    pub fn min_of_type(&mut self, ty: TypeId) -> i128 {
+        let ty_ = self.types[ty.0].clone();
+        let ty_name = self.type_name(ty);
+
+        match ty_ {
+            Type::U8 => i128::from(u8::MIN),
+            Type::I8 => i128::from(i8::MIN),
+            Type::U16 => i128::from(u16::MIN),
+            Type::I16 => i128::from(i16::MIN),
+            Type::U32 => i128::from(u32::MIN),
+            Type::I32 => i128::from(i32::MIN),
+            Type::U64 => i128::from(u64::MIN),
+            Type::I64 => i128::from(i64::MIN),
+            Type::ISIZE => isize::MIN as i128,
+            Type::USIZE => usize::MIN as i128,
+            _ => {
+                self.report_ice(
+                    format!("Cannot deduce the min value of the type '{}'", ty_name),
+                    None,
+                );
+                0
             }
         }
     }

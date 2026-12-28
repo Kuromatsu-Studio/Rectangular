@@ -231,8 +231,24 @@ impl TypeChecker {
 
         match (op, l, r) {
             (BinaryOp::Add, Value::Int { value: a, ty }, Value::Int { value: b, .. }) => {
+                let val = a.0 + b.0;
+                if !self.fits(val, ty) {
+                    let ty_name = self.type_name(ty);
+                    let msg = format!(
+                        "Overflow: {} + {} is {}, which doesn't fit in '{}'",
+                        a.0, b.0, val, ty_name
+                    );
+                    let hint = Some(format!(
+                        "Type '{}' has a min value of '{}' and max value of '{}'",
+                        ty_name,
+                        self.min_of_type(ty),
+                        self.max_of_type(ty)
+                    ));
+                    self.report_error(msg, hint, Some(expr.span.clone()));
+                    return None;
+                }
                 Some(Value::Int {
-                    value: ComptimeInt(a.0 + b.0),
+                    value: ComptimeInt(val),
                     ty,
                 })
             }
@@ -248,8 +264,21 @@ impl TypeChecker {
             (BinaryOp::Lte, Value::Int { value: a, .. }, Value::Int { value: b, .. }) => {
                 Some(Value::Bool(a.0 <= b.0))
             }
-            _ => None,
+            _ => {
+                self.report_error(
+                    "Can't apply this binary operator at compile time yet".to_string(),
+                    None,
+                    Some(expr.span.clone()),
+                );
+                None
+            }
         }
+    }
+
+    fn fits(&mut self, value: i128, ty: TypeId) -> bool {
+        let max_val: i128 = self.max_of_type(ty);
+        let min_val: i128 = self.min_of_type(ty);
+        value >= min_val && value <= max_val
     }
 
     fn int_lit_value(&mut self, lit: &HIRExprLiteral, span: Span) -> Option<ComptimeInt> {
