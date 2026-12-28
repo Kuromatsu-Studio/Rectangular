@@ -15,6 +15,7 @@ pub enum Value {
     Bool(bool),
     Lambda(ExprId),
     Type(TypeId),
+    Runtime,
 }
 
 #[derive(Clone)]
@@ -24,7 +25,12 @@ pub enum EvalState {
 }
 
 impl TypeChecker {
-    fn eval(&mut self, module: &HIRModule, resolver: &Resolver, expr_id: ExprId) -> Option<Value> {
+    pub fn eval(
+        &mut self,
+        module: &HIRModule,
+        resolver: &Resolver,
+        expr_id: ExprId,
+    ) -> Option<Value> {
         let expr = &module.exprs[expr_id.0];
         let expr_ty = match self.expr_types[expr_id.0] {
             Some(ty) => ty,
@@ -166,7 +172,14 @@ impl TypeChecker {
                     self.eval(module, resolver, (*else_body)?)
                 }
             }
-            _ => None,
+            _ => {
+                self.report_error(
+                    "Cannot support evaluation of this expression at comptime yet".to_string(),
+                    None,
+                    Some(expr.span.clone()),
+                );
+                None
+            }
         }
     }
 

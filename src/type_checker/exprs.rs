@@ -4,7 +4,11 @@ use crate::{
     resolver::{DefKind, Resolver},
     type_checker::{
         TypeChecker,
-        types::{Type, TypeId},
+        eval::Value,
+        types::{
+            Type::{self, TYPE},
+            TypeId,
+        },
     },
 };
 
@@ -65,7 +69,7 @@ impl TypeChecker {
 
                 if let Some(init_id) = init {
                     if let HIRExprKind::TypeValue(ty) = &module.exprs[init_id.0].kind {
-                        let key= (*ty, self.frame.clone());
+                        let key = (*ty, self.frame.clone());
                         if let Some(&sid) = self.mapped_structs.get(&key) {
                             self.struct_infos[sid.0]
                                 .name
@@ -205,6 +209,63 @@ impl TypeChecker {
 
                 match sig {
                     Some((params, ret)) => {
+                        let type_ty = self.intern(Type::TYPE);
+
+                        if params.contains(&type_ty) && ret != type_ty {
+                            let Some(Value::Lambda(lambda_expr)) =
+                                self.eval(module, resolver, *callee)
+                            else {
+                                self.report_error(
+                                    "Non callable".to_string(),
+                                    None,
+                                    Some(expr.span.clone()),
+                                );
+                                return self.intern(Type::Error);
+                            };
+
+                            let HIRExprKind::Lambda {
+                                params: nodes,
+                                ret: ret_node,
+                                ..
+                            } = &module.exprs[lambda_expr.0].kind
+                            else {
+                                return self.intern(Type::Error);
+                            };
+
+                            let mut new_frame = Vec::new();
+                            for (param, arg) in nodes.iter().zip(args.iter()) {
+                                let old = std::mem::replace(&mut self.frame, new_frame.clone());
+                                let want = self.check_type_node(resolver, module, param.ty);
+                                self.frame = old;
+
+                                let got = self.check_expr(module, resolver, *arg, Some(want));
+                                if !self.is_compatible(want, got) {
+                                    let (w, g) = (self.type_name(want), self.type_name(got));
+                                    self.type_mismatch_error(
+                                        w,
+                                        g,
+                                        None,
+                                        Some(module.exprs[arg.0].span.clone()),
+                                    );
+                                }
+
+                                let val = if want == type_ty {
+                                    match self.eval(module, resolver, *arg) {
+                                        Some(v) => v,
+                                        None => return self.intern(Type::Error),
+                                    }
+                                } else {
+                                    Value::Runtime
+                                };
+                                new_frame.push((lambda_expr, val));
+                            }
+
+                            let old = std::mem::replace(&mut self.frame, new_frame);
+                            let result = self.check_type_node(resolver, module, *ret_node);
+                            self.frame = old;
+                            return result;
+                        }
+
                         if params.len() != args.len() {
                             self.report_error(
                                 format!(
