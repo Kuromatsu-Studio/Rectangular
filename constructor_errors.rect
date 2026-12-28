@@ -1,3 +1,5 @@
+//Uncomment a snippet to test
+
 //No member test
 /*
 let P = struct{a: i32, b: i32}
