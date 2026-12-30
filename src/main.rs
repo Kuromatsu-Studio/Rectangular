@@ -2,6 +2,7 @@ use rectangular::{
     diagnostics::Diagnostics,
     hir::HIRLowering,
     lexer::Lexer,
+    mir::MIRBuilder,
     parser::Parser,
     resolver::Resolver,
     type_checker::{TypeChecker, printer::print_types_table},
@@ -72,8 +73,6 @@ fn main() -> Result<(), std::io::Error> {
         diagnostics.borrow().dump();
         std::process::exit(1);
     }
-    println!("Refs {:?}", resolver.refs);
-    println!("Type refs {:?}", resolver.type_refs);
 
     //Type checker
     let mut type_checker = TypeChecker::new(Rc::clone(&diagnostics));
@@ -83,6 +82,17 @@ fn main() -> Result<(), std::io::Error> {
         std::process::exit(1);
     }
     print_types_table(&type_checker);
+
+    //MIR builder
+    let mir_builder = MIRBuilder::new(
+        Rc::clone(&diagnostics),
+        &hir,
+        &resolver,
+        type_checker.types_slice(),
+        type_checker.expr_types_slice(),
+    );
+    let program = mir_builder.lower();
+    println!("{:?}", program);
 
     Ok(())
 }

@@ -1,9 +1,15 @@
-struct LocalId(usize);
+#[derive(Debug, Clone, Copy)]
+pub struct LocalId(pub usize);
+
+#[derive(Debug)]
 struct BlockId(usize);
+
+#[derive(Debug)]
 pub struct FuncId(usize);
 
+#[derive(Debug)]
 pub struct Program {
-    functions: Vec<Function>,
+    pub functions: Vec<Function>,
 }
 
 impl Program {
@@ -14,30 +20,35 @@ impl Program {
     }
 }
 
-struct Function {
-    name: String,
-    locals: Vec<Local>,
-    param_count: usize,
-    ret: Ty,
-    blocks: Vec<Block>,
+#[derive(Debug)]
+pub struct Function {
+    pub name: String,
+    pub locals: Vec<Local>,
+    pub param_count: usize,
+    pub ret: Ty,
+    pub blocks: Vec<Block>,
 }
 
+#[derive(Debug)]
 pub enum Statement {
     Assign(LocalId, Value),
 }
 
-enum Value {
+#[derive(Debug)]
+pub enum Value {
     Use(Operand),
     Binary(BinOp, Operand, Operand),
     Call(FuncId, Vec<Operand>),
 }
 
+#[derive(Debug)]
 pub enum Operand {
     Local(LocalId),
     Const(i128, Ty),
 }
 
-enum BinOp {
+#[derive(Debug)]
+pub enum BinOp {
     Add,
     Gt,
     Lt,
@@ -45,15 +56,18 @@ enum BinOp {
     Lte,
 }
 
-struct Block {
-    statements: Vec<Statement>,
-    terminator: Terminator,
+#[derive(Debug)]
+pub struct Block {
+    pub statements: Vec<Statement>,
+    pub terminator: Terminator,
 }
 
+#[derive(Debug)]
 pub struct Local {
-    ty: Ty,
+    pub ty: Ty,
 }
 
+#[derive(Debug, Clone, Copy)]
 pub enum Ty {
     Bool,
     I8,
@@ -68,7 +82,8 @@ pub enum Ty {
     Usize,
 }
 
-enum Terminator {
+#[derive(Debug)]
+pub enum Terminator {
     Return(Operand),
     Jump(BlockId),
     Branch {
