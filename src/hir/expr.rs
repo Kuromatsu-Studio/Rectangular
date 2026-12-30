@@ -48,6 +48,32 @@ pub enum HIRExprLiteral {
     Char32(char),
 }
 
+impl HIRExprLiteral {
+    pub fn as_int_i128(&self) -> Option<i128> {
+        match self {
+            Self::I8(v) => Some(i128::from(*v)),
+            Self::U8(v) => Some(i128::from(*v)),
+            Self::I16(v) => Some(i128::from(*v)),
+            Self::U16(v) => Some(i128::from(*v)),
+            Self::I32(v) => Some(i128::from(*v)),
+            Self::U32(v) => Some(i128::from(*v)),
+            Self::I64(v) => Some(i128::from(*v)),
+            Self::U64(v) => Some(i128::from(*v)),
+            Self::ISIZE(v) => Some(*v as i128),
+            Self::USIZE(v) => Some(*v as i128),
+            Self::INT(v) => Some(*v as i128),
+            Self::Char8(_)
+            | Self::Char16(_)
+            | Self::Char32(_)
+            | Self::FLT(_)
+            | Self::F32(_)
+            | Self::F64(_)
+            | Self::Bool(_)
+            | Self::Str(_) => None,
+        }
+    }
+}
+
 #[derive(Debug)]
 pub enum HIRExprKind {
     Literal(HIRExprLiteral),

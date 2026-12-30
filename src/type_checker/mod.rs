@@ -208,11 +208,11 @@ impl TypeChecker {
             .report(CompilerError::error(msg, span, hint));
     }
 
-    pub fn report_ice(&mut self, msg: String, span: Option<Span>) {
+    pub fn report_ice(&mut self, msg: String, span: Option<Span>) -> ! {
         self.corrupted = true;
         self.diagnostics
             .borrow_mut()
-            .report(CompilerError::ice(msg, span, None));
+            .report_ice(CompilerError::ice(msg, span, None))
     }
 
     pub fn is_corrupted(&self) -> bool {

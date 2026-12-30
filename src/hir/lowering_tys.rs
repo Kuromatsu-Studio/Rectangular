@@ -89,8 +89,10 @@ impl HIRLowering {
                 }
             }
             ASTTypeKind::None => {
-                self.report_ice("Unknown type node".to_string(), Some(span.clone()));
-                HIRTypeKind::Primitive(Prim::Error)
+                self.report_ice(
+                    "Unknown type node the parser should not have allowed this".to_string(),
+                    Some(span.clone()),
+                );
             }
         };
 

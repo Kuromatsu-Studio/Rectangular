@@ -61,7 +61,7 @@ impl Diagnostics {
     }
 
     ///Special method that takes an ice error reports it and panics immediately
-    fn report_ice(&mut self, error: CompilerError) -> ! {
+    pub fn report_ice(&mut self, error: CompilerError) -> ! {
         self.print_ice_header();
         self.print_error(&error);
         self.print_ice_footer();

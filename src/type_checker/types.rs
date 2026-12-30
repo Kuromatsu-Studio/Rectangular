@@ -170,13 +170,10 @@ impl TypeChecker {
             Type::I64 => i128::from(i64::MAX),
             Type::ISIZE => isize::MAX as i128,
             Type::USIZE => usize::MAX as i128,
-            _ => {
-                self.report_ice(
-                    format!("Cannot deduce the max value of the type '{}'", ty_name),
-                    None,
-                );
-                0
-            }
+            _ => self.report_ice(
+                format!("Cannot deduce the max value of the type '{}'", ty_name),
+                None,
+            ),
         }
     }
 
@@ -195,13 +192,10 @@ impl TypeChecker {
             Type::I64 => i128::from(i64::MIN),
             Type::ISIZE => isize::MIN as i128,
             Type::USIZE => usize::MIN as i128,
-            _ => {
-                self.report_ice(
-                    format!("Cannot deduce the min value of the type '{}'", ty_name),
-                    None,
-                );
-                0
-            }
+            _ => self.report_ice(
+                format!("Cannot deduce the min value of the type '{}'", ty_name),
+                None,
+            ),
         }
     }
 }

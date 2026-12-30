@@ -6,7 +6,7 @@ use crate::{
         TypeChecker,
         eval::Value,
         types::{
-            Type::{self, TYPE},
+            Type::{self},
             TypeId,
         },
     },
@@ -97,7 +97,6 @@ impl TypeChecker {
                     (None, None) => {
                         self.report_ice("The parser should have blocked lets that lack both an annotation and an instantiation".to_string(),
                             Some(expr.span.clone()));
-                        self.intern(Type::Error)
                     }
                 }
             }
@@ -316,7 +315,6 @@ impl TypeChecker {
                         "The name resolver should have caught missing definitions".to_string(),
                         Some(expr.span.clone()),
                     );
-                    return self.intern(Type::Error);
                 };
 
                 match &resolver.definitions[def_id.0].kind {
@@ -333,7 +331,6 @@ impl TypeChecker {
                                     "Params should only be tied to lambdas".to_string(),
                                     Some(parent_expr.span.clone()),
                                 );
-                                self.intern(Type::Error)
                             }
                         }
                     }
@@ -405,7 +402,6 @@ impl TypeChecker {
                                 "The parser and hir should have caught this".to_string(),
                                 Some(expr.span.clone()),
                             );
-                            self.intern(Type::Error)
                         }
                     }
                 }

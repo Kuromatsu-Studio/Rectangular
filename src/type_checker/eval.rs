@@ -101,7 +101,6 @@ impl TypeChecker {
                         "Function value doesn't point to a lambda".to_string(),
                         Some(expr.span.clone()),
                     );
-                    return None;
                 };
 
                 if args.len() != params.len() {
@@ -236,7 +235,6 @@ impl TypeChecker {
                 "This function only handles binary ops".to_string(),
                 Some(expr.span.clone()),
             );
-            return None;
         };
 
         let l = self.eval(module, resolver, *lhs)?;
@@ -307,10 +305,7 @@ impl TypeChecker {
             HIRExprLiteral::U64(v) => i128::from(*v),
             HIRExprLiteral::ISIZE(v) => *v as i128,
             HIRExprLiteral::USIZE(v) => *v as i128,
-            _ => {
-                self.report_ice("This isnt an integer literal".to_string(), Some(span));
-                return None;
-            }
+            _ => self.report_ice("This isnt an integer literal".to_string(), Some(span)),
         };
         Some(ComptimeInt(val))
     }
