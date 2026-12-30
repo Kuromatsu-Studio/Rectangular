@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use crate::{
     ast::BinaryOp,
     hir::{ExprId, HIRExprKind},
@@ -10,6 +12,7 @@ use crate::{
 
 pub struct FnBuilder<'b, 'a> {
     mir: &'b mut MIRBuilder<'a>,
+    lets: HashMap<ExprId, LocalId>,
     pub locals: Vec<Local>,
     pub statements: Vec<Statement>,
 }
@@ -18,6 +21,7 @@ impl<'b, 'a> FnBuilder<'b, 'a> {
     pub fn new(mir: &'b mut MIRBuilder<'a>) -> Self {
         Self {
             mir,
+            lets: HashMap::new(),
             locals: Vec::new(),
             statements: Vec::new(),
         }
@@ -31,6 +35,22 @@ impl<'b, 'a> FnBuilder<'b, 'a> {
         match &expr.kind {
             HIRExprKind::Literal(lit) => self.mir.lower_literal(lit, ty),
             HIRExprKind::Binary { op, lhs, rhs } => self.lower_binary(op, *lhs, *rhs, ty),
+            HIRExprKind::Block(exprs) => {
+                let (last, rest) = exprs.split_last()?;
+
+                for e in rest {
+                    match self.mir.module.exprs[e.0].kind {
+                        HIRExprKind::Let {
+                            init: Some(init), ..
+                        } => self.lower_let(*e, init)?,
+                        _ => {
+                            self.lower_expr(*e)?;
+                        }
+                    }
+                }
+
+                self.lower_expr(*last) // this is the block's value
+            }
             HIRExprKind::Identifier(_) => {
                 let Some(def_id) = self.mir.resolver.refs[expr_id.0] else {
                     self.mir.report_ice(
@@ -41,13 +61,30 @@ impl<'b, 'a> FnBuilder<'b, 'a> {
 
                 match self.mir.resolver.definitions[def_id.0].kind {
                     DefKind::Param { index, .. } => Some(Operand::Local(LocalId(index))),
-                    _ => self
-                        .mir
-                        .report_ice("Cannot lower this yet".to_string(), Some(expr.span.clone())),
+                    DefKind::Let { id } => {
+                        let Some(&local) = self.lets.get(&id) else {
+                            self.mir.report_ice(
+                                "This let was used before it was lowered".to_string(),
+                                Some(expr.span.clone()),
+                            )
+                        };
+                        Some(Operand::Local(local))
+                    }
                 }
             }
             _ => None,
         }
+    }
+
+    fn lower_let(&mut self, let_id: ExprId, init: ExprId) -> Option<()> {
+        let value = self.lower_expr(init)?;
+        let ty_id = self.mir.expr_types[let_id.0]?;
+        let ty = self.mir.lower_ty(ty_id);
+        let local = self.new_local(ty);
+        self.statements
+            .push(Statement::Assign(local, Value::Use(value)));
+        self.lets.insert(let_id, local);
+        Some(())
     }
 
     fn lower_binary(&mut self, op: &BinaryOp, lhs: ExprId, rhs: ExprId, ty: Ty) -> Option<Operand> {
