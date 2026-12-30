@@ -5,6 +5,7 @@ use crate::{
         MIRBuilder,
         structures::{Local, LocalId, Operand, Statement, Ty, Value},
     },
+    resolver::DefKind,
 };
 
 pub struct FnBuilder<'b, 'a> {
@@ -30,6 +31,21 @@ impl<'b, 'a> FnBuilder<'b, 'a> {
         match &expr.kind {
             HIRExprKind::Literal(lit) => self.mir.lower_literal(lit, ty),
             HIRExprKind::Binary { op, lhs, rhs } => self.lower_binary(op, *lhs, *rhs, ty),
+            HIRExprKind::Identifier(_) => {
+                let Some(def_id) = self.mir.resolver.refs[expr_id.0] else {
+                    self.mir.report_ice(
+                        "The name resolver should have caught undefined variables".to_string(),
+                        Some(expr.span.clone()),
+                    )
+                };
+
+                match self.mir.resolver.definitions[def_id.0].kind {
+                    DefKind::Param { index, .. } => Some(Operand::Local(LocalId(index))),
+                    _ => self
+                        .mir
+                        .report_ice("Cannot lower this yet".to_string(), Some(expr.span.clone())),
+                }
+            }
             _ => None,
         }
     }

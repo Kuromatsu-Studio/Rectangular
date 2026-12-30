@@ -52,7 +52,6 @@ impl<'a> MIRBuilder<'a> {
         for id in &module.roots {
             let HIRExprKind::Let {
                 name,
-                ty,
                 init: Some(init),
                 ..
             } = &module.exprs[id.0].kind
