@@ -35,6 +35,30 @@ impl<'b, 'a> FnBuilder<'b, 'a> {
         match &expr.kind {
             HIRExprKind::Literal(lit) => self.mir.lower_literal(lit, ty),
             HIRExprKind::Binary { op, lhs, rhs } => self.lower_binary(op, *lhs, *rhs, ty),
+            HIRExprKind::Call { callee, args } => {
+                let Some(def_id) = self.mir.resolver.refs[callee.0] else {
+                    self.mir.report_ice(
+                        "The name resolver should have caught undefined variables".to_string(),
+                        Some(expr.span.clone()),
+                    )
+                };
+
+                let func = match self.mir.resolver.definitions[def_id.0].kind {
+                    DefKind::Let { id } => self.mir.func_ids[&id],
+
+                    _ => self.mir.report_ice("Unsupported".to_string(), None),
+                };
+
+                let mut lowered = Vec::new();
+                for a in args {
+                    lowered.push(self.lower_expr(*a)?);
+                }
+
+                let temp = self.new_local(ty);
+                self.statements
+                    .push(Statement::Assign(temp, Value::Call(func, lowered)));
+                Some(Operand::Local(temp))
+            }
             HIRExprKind::Block(exprs) => {
                 let (last, rest) = exprs.split_last()?;
 

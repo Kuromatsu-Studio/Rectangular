@@ -20,7 +20,7 @@ pub struct MIRBuilder<'a> {
     expr_types: &'a [Option<TypeId>],
     module: &'a HIRModule,
     resolver: &'a Resolver,
-    func_ids: HashMap<DefId, FuncId>,
+    func_ids: HashMap<ExprId, FuncId>,
     program: Program,
     diagnostics: Diag,
     corrupted: bool,
@@ -49,6 +49,7 @@ impl<'a> MIRBuilder<'a> {
     pub fn lower(mut self) -> Program {
         let module = self.module;
 
+        let mut next = 0;
         for id in &module.roots {
             let HIRExprKind::Let {
                 name,
@@ -61,6 +62,10 @@ impl<'a> MIRBuilder<'a> {
             let HIRExprKind::Lambda { .. } = &module.exprs[init.0].kind else {
                 continue;
             };
+
+            self.func_ids.insert(*id, FuncId(next));
+            next += 1;
+
             if let Some(function) = self.lower_function(name.clone(), *init) {
                 self.program.functions.push(function);
             }

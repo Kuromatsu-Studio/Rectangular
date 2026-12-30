@@ -4,8 +4,8 @@ pub struct LocalId(pub usize);
 #[derive(Debug)]
 struct BlockId(usize);
 
-#[derive(Debug)]
-pub struct FuncId(usize);
+#[derive(Debug,Clone,Copy)]
+pub struct FuncId(pub usize);
 
 #[derive(Debug)]
 pub struct Program {
