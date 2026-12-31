@@ -1,4 +1,5 @@
 use rectangular::{
+    attr_checker::AttrChecker,
     diagnostics::Diagnostics,
     hir::HIRLowering,
     lexer::Lexer,
@@ -82,6 +83,19 @@ fn main() -> Result<(), std::io::Error> {
         std::process::exit(1);
     }
     print_types_table(&type_checker);
+
+    //Attribute checker
+    let mut attr_checker = AttrChecker::new(
+        type_checker.let_attrs(),
+        &hir,
+        type_checker.struct_infos_slice(),
+        Rc::clone(&diagnostics),
+    );
+    attr_checker.run();
+    if attr_checker.is_corrupted() {
+        diagnostics.borrow().dump();
+        std::process::exit(1);
+    }
 
     //MIR builder
     let mir_builder = MIRBuilder::new(

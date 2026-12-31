@@ -13,7 +13,7 @@ pub struct StructId(pub usize);
 
 #[derive(Debug, Clone)]
 pub struct StructInfo {
-    attrs: Vec<(Attr, Span)>,
+    pub attrs: Vec<(Attr, Span)>,
     pub name: Option<String>,
     pub members: Vec<(String, TypeId)>,
 }

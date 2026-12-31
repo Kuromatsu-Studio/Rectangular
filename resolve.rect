@@ -1,0 +1,60 @@
+/*bind x = 1
+{
+  x
+  x
+}*/
+
+/*{ 
+  bind x = 1 
+  bind x = 2 
+  x 
+}*/
+
+/*fn(a: u32) -> { a }                    // a -> param def
+fn(a: u32) -> { bind a = 1; a }        // inner a -> block def, param def still exists
+fn(a: u32) -> bind a = 1               // duplicate: bind lands in lambda scope
+fn(a: u32, a: u32) -> a                // duplicate param
+fn(a: u32) -> { b }                    // undefined */
+
+
+/*{
+  x
+  bind x = 1
+}*/
+
+//Both a's resolve
+/*{ 
+  bind a = 1; 
+  bind b = a + a; 
+  b 
+}*/
+
+/*{ bind a = 1; if a { a } else { 0 } }    // condition and both bodies
+{ bind f = fn(x: u32) -> x; f(1) }       // callee and arg
+{ bind p = 1; p.x }                      // x must NOT report undefined
+{ bind y = f(bind x = 1); x }            // x visible throughout: hoisting
+
+//bind main = fn(argc: u32) -> main(2)
+//{ bind f = fn(v: u32) -> v; bind y = f(bind x = 1); x }*/
+
+//bind x = u32
+
+//bind GDT = whatever
+
+/*bind T = u32
+fn(x: T) -> x                 // T resolves through the type path
+
+bind S = struct { a: u32 }
+fn(p: S) -> { p.a }           // S resolves, a stays a field name
+
+fn(x: Nope) -> x              // Undefined type 'Nope'*/
+
+//bind decl = fn(a: T, a: u32): T
+
+//fn(T: type, x: T) -> x
+
+
+//bind pub = struct{}
+
+@(mut, pub)
+bind test = 1

@@ -223,6 +223,10 @@ impl TypeChecker {
         self.corrupted
     }
 
+    pub fn let_attrs(&self) -> &HashMap<ExprId, Vec<(Attr, Span)>> {
+        &self.let_attrs
+    }
+
     pub fn types_slice(&self) -> &[Type] {
         &self.types
     }

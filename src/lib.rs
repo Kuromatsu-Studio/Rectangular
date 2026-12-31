@@ -1,9 +1,10 @@
 pub mod ast;
+pub mod attr_checker;
 pub mod diagnostics;
 pub mod hir;
 pub mod instrincs;
 pub mod lexer;
+pub mod mir;
 pub mod parser;
 pub mod resolver;
-pub  mod type_checker;
-pub mod mir;
+pub mod type_checker;

@@ -1,0 +1,8 @@
+@(mut) bind Food = struct{
+  a: u32,
+  b: u32
+}
+
+call(1,2)
+
+[1,2,4]

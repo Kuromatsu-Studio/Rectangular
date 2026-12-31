@@ -1,0 +1,115 @@
+//$x
+
+//$$let x = 100
+
+/*let Food = struct{}*/
+
+/*Food(
+    a: 200,
+    b: 100
+)*/
+
+//let r = a - b - c
+//let s = d.a.b
+//let t = 1 + d.a * 2
+
+/*a += 19 += 1
+a -= 188
+a /= 88
+a *= 12
+a = 11 = 199 */
+
+
+/*if x {}
+else {}
+
+let v = if x { 1 } else { 2 }
+
+while x< 10 {}
+
+return 1
+
+continue
+break*/
+
+//x || y
+//x && y
+
+//z & u
+//y | u
+
+/*a & b == c
+a | b & c
+a + b & c
+a && b || c
+a || b && c
+x && y == z
+a & b & c*/
+
+/*a << b
+a >> b
+a + b << c
+a << b + c
+a << b & c
+a < b << c
+a << b << c
+a * b % c
+a + b % c
+a % b % c
+a <= b
+a >= b*/
+
+//!a.b
+//-xs[i]
+//!a && b
+//--x
+
+//-a * b
+//-a.b * c
+
+//f(x)
+//Food(a: 200, b: 100)
+//f()
+
+//x ^ y
+//~c
+
+/*a..b
+0..10
+a .. b
+a..b + 1
+a + 1..b
+a || b..c
+a..b || c
+x = a..b
+a..b..c*/
+
+/*a.b
+p.*
+p.*.x
+1.5*/
+
+/*"hello\n"
+"tab\there"
+'a'
+'a'c16
+'€'c16
+'😀'c32
+'\n'
+'\u{41}'*/
+
+//'€'
+//'ab'
+//''
+//"unterminated
+//'\q'
+//"bad \u{110000}"
+
+//300i8
+//256u8
+//18446744073709551616u64
+
+//255u8
+//18446744073709551615u64
+//'😀'c8
+

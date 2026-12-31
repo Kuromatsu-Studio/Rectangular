@@ -15,6 +15,20 @@ pub enum Attr {
     Custom { value: Value },
 }
 
+impl Attr {
+    pub fn info(&self) -> (&'static str, &'static [AttrTarget]) {
+        use AttrTarget::*;
+        match self {
+            Attr::Mut => ("mut", &[Variable]),
+            Attr::Pub => ("pub", &[Variable, Function]),
+            Attr::Packed => ("packed", &[Struct]),
+            Attr::Extern => ("extern", &[Variable, Function]),
+            Attr::Align(_) => ("align", &[Struct, Variable, Function]),
+            _ => todo!("Support custom attributes"),
+        }
+    }
+}
+
 #[derive(Clone, Copy, PartialEq)]
 pub enum AttrTarget {
     Struct,
@@ -39,16 +53,6 @@ impl TypeChecker {
                         );
                         continue;
                     };
-
-                    //This will be moved to the attribue checker
-                    // if !intrinsic.targets.contains(&target) {
-                    //     self.report_error(
-                    //         format!("'{}' attribute can't be used here", name),
-                    //         None,
-                    //         Some(attr.span.clone()),
-                    //     );
-                    //     continue;
-                    // }
 
                     if seen.contains(&name) {
                         self.report_error(
