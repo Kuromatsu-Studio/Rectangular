@@ -117,7 +117,17 @@ fn fmt_type(w: &mut dyn fmt::Write, module: &HIRModule, id: TypeNodeId) -> fmt::
             fmt_expr(w, module, *length, 0)?;
             write!(w, "]")
         }
-        HIRTypeKind::Struct { members } => {
+        HIRTypeKind::Struct { attrs,members } => {
+            if !attrs.is_empty() {
+                writeln!(w)?;
+                write!(w, " attrs: ")?;
+                for (i, a) in attrs.iter().enumerate() {
+                    if i > 0 {
+                        write!(w, ", ")?;
+                    }
+                    fmt_attr(w, module, *a)?;
+                }
+            }
             write!(w, "struct{{")?;
             for (i, m) in members.iter().enumerate() {
                 if i > 0 {

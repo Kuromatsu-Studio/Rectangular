@@ -69,7 +69,7 @@ impl TypeChecker {
                     ret: ret_ty,
                 })
             }
-            HIRTypeKind::Struct { members } => {
+            HIRTypeKind::Struct { members, .. } => {
                 let key = (type_node_id, self.frame.clone());
                 if !self.mapped_structs.contains_key(&key) {
                     let struct_id = self.next_struct_id();

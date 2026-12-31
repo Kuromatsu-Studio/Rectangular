@@ -1,5 +1,11 @@
 use crate::{
-    ast::{ASTConstructorMember, ASTExpr, ASTExprKind, ASTParam, BinaryOp, Precedence, UnaryOp}, diagnostics::Span, lexer::TType, parser::Parser,
+    ast::{
+        ASTConstructorMember, ASTExpr, ASTExprKind, ASTParam, ASTTypeKind, BinaryOp, Precedence,
+        UnaryOp,
+    },
+    diagnostics::Span,
+    lexer::TType,
+    parser::Parser,
 };
 
 impl Parser {
@@ -605,7 +611,25 @@ impl Parser {
         if self.current_token()?.token_type == TType::Semicolon {
             self.advance();
         }
-        let binding = self.parse_let()?;
+        let binding = self.parse_expr(Precedence::Lowest)?;
+        let allowed = match &binding.kind {
+            ASTExprKind::TypeExpr(ty) => match ty.kind {
+                ASTTypeKind::Struct { .. } => true,
+                _ => false,
+            },
+            ASTExprKind::Let { .. } => true,
+            _ => false,
+        };
+
+        if !allowed {
+            self.report(
+                "Attributes can only be applied to parameters, let expressions and structs"
+                    .to_string(),
+                Some(binding.span.clone()),
+            );
+            return None;
+        }
+
         let end = self.last_end;
         let span = Span::new(start, end);
         Some(ASTExpr::new(

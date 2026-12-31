@@ -85,6 +85,7 @@ impl HIRLowering {
                     .collect::<Option<Vec<_>>>()?;
 
                 HIRTypeKind::Struct {
+                    attrs: Vec::new(),
                     members: struct_members,
                 }
             }

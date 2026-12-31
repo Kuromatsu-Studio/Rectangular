@@ -248,7 +248,10 @@ impl Resolver {
                 self.resolve_type(module, *ty);
                 self.resolve_expr(module, *length);
             }
-            HIRTypeKind::Struct { members } => {
+            HIRTypeKind::Struct { members, attrs } => {
+                for attr in attrs {
+                    self.resolve_attr(module, *attr);
+                }
                 for member in members {
                     for attr in &member.attributes {
                         self.resolve_attr(module, *attr);

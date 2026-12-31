@@ -1,9 +1,6 @@
 use crate::{
-    ast::ASTTypeKind,
-    diagnostics::Span,
-    hir::{
-        HIRParam,
-        hir::{ExprId, TypeNodeId},
+    ast::ASTTypeKind, diagnostics::Span, hir::{
+        AttrId, HIRParam, hir::{ExprId, TypeNodeId},
     },
 };
 
@@ -49,6 +46,7 @@ pub enum HIRTypeKind {
         length: ExprId,
     },
     Struct {
+        attrs: Vec<AttrId>,
         members: Vec<HIRParam>,
     },
 }

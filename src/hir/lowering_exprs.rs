@@ -1,7 +1,8 @@
 use crate::{
-    ast::{ASTConstructorMember, ASTExpr, ASTExprKind, ASTExprLiteral, ASTType},
+    ast::{ASTConstructorMember, ASTExpr, ASTExprKind, ASTExprLiteral, ASTType, ASTTypeKind},
     diagnostics::Span,
     hir::{
+        HIRTypeKind,
         expr::{ComptimeKind, ConstructorMember, HIRExpr, HIRExprKind, HIRExprLiteral},
         hir::{AttrId, ExprId},
         lowering::HIRLowering,
@@ -114,6 +115,24 @@ impl HIRLowering {
                 match kind {
                     ASTExprKind::Let { name, ty, init } => {
                         self.bind_kind(attrs, *name, ty, init)?
+                    }
+                    ASTExprKind::TypeExpr(ty) => {
+                        if !matches!(ty.kind, ASTTypeKind::Struct { .. }) {
+                            self.report(
+                                "attributes can't go on this type".to_string(),
+                                Some(binding_span),
+                            );
+                            return None;
+                        }
+
+                        let node_id = self.lower_type(*ty)?;
+                        if let HIRTypeKind::Struct { attrs: slot, .. } =
+                            &mut self.hir_module.types[node_id.0].kind
+                        {
+                            *slot = attrs;
+                        }
+
+                        HIRExprKind::TypeValue(node_id)
                     }
                     _ => {
                         self.report(
