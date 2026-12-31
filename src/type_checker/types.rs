@@ -1,7 +1,8 @@
 use crate::{
+    diagnostics::Span,
     hir::{HIRModule, HIRTypeKind, Prim, TypeNodeId},
     resolver::{DefId, DefKind, Resolver},
-    type_checker::{TypeChecker, eval::Value},
+    type_checker::{TypeChecker, attrs::Attr, eval::Value},
 };
 
 #[derive(Debug, Clone, Copy, Hash, PartialEq, Eq)]
@@ -12,6 +13,7 @@ pub struct StructId(pub usize);
 
 #[derive(Debug, Clone)]
 pub struct StructInfo {
+    attrs: Vec<(Attr, Span)>,
     pub name: Option<String>,
     pub members: Vec<(String, TypeId)>,
 }
@@ -69,11 +71,14 @@ impl TypeChecker {
                     ret: ret_ty,
                 })
             }
-            HIRTypeKind::Struct { members, .. } => {
+            HIRTypeKind::Struct { members, attrs } => {
                 let key = (type_node_id, self.frame.clone());
                 if !self.mapped_structs.contains_key(&key) {
+                    let attrs = self.check_attrs(module, attrs);
+
                     let struct_id = self.next_struct_id();
                     self.struct_infos.push(StructInfo {
+                        attrs,
                         name: None,
                         members: Vec::new(),
                     });

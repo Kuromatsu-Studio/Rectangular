@@ -41,11 +41,14 @@ impl TypeChecker {
         let ty_id = match &expr.kind {
             HIRExprKind::Literal(lit) => self.expr_lit_type_id(lit, expected_type),
             HIRExprKind::Let {
+                attrs,
                 name,
                 ty: annotation,
                 init,
-                ..
             } => {
+                let attrs = self.check_attrs(module, attrs);
+                self.let_attrs.insert(expr_id, attrs);
+
                 let annotated =
                     annotation.map(|ty_id| self.check_type_node(resolver, module, ty_id));
                 if let Some(init_id) = init {

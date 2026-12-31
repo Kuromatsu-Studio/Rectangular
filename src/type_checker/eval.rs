@@ -6,10 +6,10 @@ use crate::{
     type_checker::{TypeChecker, types::TypeId},
 };
 
-#[derive(Clone, Hash, PartialEq, Eq)]
+#[derive(Debug, Clone, Hash, PartialEq, Eq)]
 struct ComptimeInt(i128);
 
-#[derive(Clone, Hash, PartialEq, Eq)]
+#[derive(Debug, Clone, Hash, PartialEq, Eq)]
 pub enum Value {
     Int { value: ComptimeInt, ty: TypeId },
     Bool(bool),

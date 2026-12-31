@@ -1,3 +1,4 @@
+pub mod attrs;
 pub mod binary_ops;
 pub mod eval;
 pub mod exprs;
@@ -11,6 +12,7 @@ use crate::{
     hir::{ExprId, HIRModule, TypeNodeId},
     resolver::{DefId, Resolver},
     type_checker::{
+        attrs::Attr,
         eval::{EvalState, Value},
         types::{StructId, StructInfo, Type, TypeId},
     },
@@ -22,6 +24,7 @@ pub struct TypeChecker {
     types: Vec<Type>,
     mapped_types: HashMap<Type, TypeId>,
     mapped_structs: HashMap<(TypeNodeId, Vec<(ExprId, Value)>), StructId>,
+    let_attrs: HashMap<ExprId, Vec<(Attr, Span)>>,
     expr_types: Vec<Option<TypeId>>,
     return_type_stack: Vec<TypeId>,
     struct_infos: Vec<StructInfo>,
@@ -41,6 +44,7 @@ impl TypeChecker {
             types: Vec::new(),
             return_type_stack: Vec::new(),
             mapped_types: HashMap::new(),
+            let_attrs: HashMap::new(),
             mapped_structs: HashMap::new(),
             def_values: HashMap::new(),
             struct_infos: Vec::new(),
