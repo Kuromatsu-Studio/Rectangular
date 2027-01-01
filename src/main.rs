@@ -88,6 +88,7 @@ fn main() -> Result<(), std::io::Error> {
     let mut attr_checker = AttrChecker::new(
         type_checker.let_attrs(),
         &hir,
+        &resolver,
         type_checker.struct_infos_slice(),
         Rc::clone(&diagnostics),
     );

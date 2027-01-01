@@ -3,15 +3,19 @@ use std::collections::HashMap;
 use crate::{
     diagnostics::{CompilerError, Diag, Span},
     hir::{ExprId, HIRExprKind, HIRModule},
+    resolver::Resolver,
     type_checker::{
         attrs::{Attr, AttrTarget},
         types::StructInfo,
     },
 };
 
+mod exprs;
+
 pub struct AttrChecker<'a> {
     let_attrs: &'a HashMap<ExprId, Vec<(Attr, Span)>>,
     module: &'a HIRModule,
+    resolver: &'a Resolver,
     struct_infos: &'a [StructInfo],
     diagnostics: Diag,
     corrupted: bool,
@@ -21,6 +25,7 @@ impl<'a> AttrChecker<'a> {
     pub fn new(
         let_attrs: &'a HashMap<ExprId, Vec<(Attr, Span)>>,
         module: &'a HIRModule,
+        resolver: &'a Resolver,
         struct_infos: &'a [StructInfo],
         diagnostics: Diag,
     ) -> Self {
@@ -28,6 +33,7 @@ impl<'a> AttrChecker<'a> {
             diagnostics,
             struct_infos,
             module,
+            resolver,
             let_attrs,
             corrupted: false,
         }
@@ -51,6 +57,8 @@ impl<'a> AttrChecker<'a> {
             };
             self.check_list(attrs, target);
         }
+
+        self.check_assignments();
     }
 
     fn check_list(&mut self, attrs: &[(Attr, Span)], target: AttrTarget) {
